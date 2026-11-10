@@ -96,7 +96,9 @@ Declared in `hksoho/modules.txt`.
 
 ### Product Sheet fields and print
 
-- Header fields include **Supplier** (Partner), **Customer** (free-text name), **Version**, **Last Update**, and **Status** (`Draft` / `Waiting for supplier reply` / `Confirmed`)
+- Header fields include **Supplier** (Partner), **Customer** (free-text name), **Version**, **Issue Date**, **Last Update**, and **Status** (`Draft` / `Waiting for supplier reply` / `Confirmed`)
+- **Issue Date** is a Date that defaults to **Today**; existing records were backfilled from their creation date (patch `backfill_product_sheet_issue_date`). It is **not printed** on the Product Information Sheet
+- **Category** (`description`) is a **Select** of product families: Floor lamp, Floorbase, Table lamp, Lampbase, Wall lamp, Wallbase, Hanging lamp, Plafond, Spot light, Window pendant, Clip lamp, Shade w/clip, Shade w/rack, Electrical fitting, Light-chain w/plug, Light-chain use battery, Component, Spare part, Bulb
 - Six lighting fields are **Select** lists with the same options as **Article Master**: Visible Cable Length, Visible Suspension Length, Cable Color, Switch/Dimmer Color (AM cable colors), Cable Type, Switch Type
 - **RoHS** is a child table of Article Master links (`Product Sheet RoHS`); duplicate codes are blocked on the form and on validate
 - **Additional Information** sits next to RoHS on the form and prints immediately after the RoHS block
@@ -105,14 +107,25 @@ Declared in `hksoho/modules.txt`.
 - **Q'ty / 20'** is read-only. Formula: `round(28 / (outer carton volume × quantity / outer carton))`. The same formula is shown as the field description. Recalculated when packing volume or outer-carton qty changes, and again on save
 - **Packing Information** is three fields: **Packing Method**, **Hangtag**, and **Droptest**
   - Packing Method: Light Box, Standard Box, Grand Box, Color Box, Mailbox, Shrink pack, OPP, Others
-  - Hangtag: N/A, BY RYDENS hangtag, BY RYDENS handmade hangtag, Others
-  - Droptest: N/A, ISTA 1
-  - **Others** opens a required custom text box; the PDF prints that text
-- **Label Information** covers Product, Wattage, Designer, and Energy labels. Each has a file, position, size, color, and preview
+  - Hangtag: N/A, COTTEX hangtag, RYDENS hangtag, RYDENS handmade hangtag, Designer hangtag, Others
+  - Droptest: N/A, ISTA 1, Others
+  - **Others** opens a required custom text box for Packing Method and Hangtag; the PDF prints that text. Droptest has no custom text field yet, so an `Others` droptest prints literally as `Others`
+- **Shipping Mark Information** is a **Select**: N/A, COTTEX format, ELLOS format, JOTEX format, RYDENS format, Others. It prints in the Packing information table, next to **Q'ty / 20'**
+- **Label Information** covers Product, Wattage, Designer, and Energy labels. Each has a file, position, size, color, and preview. Product and Wattage **Position / Size / Color** are **Select** lists (including `Others`); Designer and Energy still use free text
+  - Product position: N/A, base (under), canopy (inside), lampholder (near), plug (near), wall box (inside), Others
+  - Product size: N/A, 55mm x 30mm, 75mm x 50mm, Others
+  - Wattage position: N/A, lampholder (on), lampholder cup (on), swivel (on), Others
+  - Wattage size: N/A, 25mm x 10mm, 40mm x 15mm, Others
+  - Color (Product / Wattage): N/A, clear label in black text, clear label in white text, silver label in black text, Others
 - The **Product Information Sheet** PDF:
-  - Prints **Version** and **Last update** once, above General information (not repeated as the first GI row)
+  - Draws its own **repeating page header** on every page — **By Rydéns** logo on the left, the AB Rydéns address block in the middle, and the **Cottex** logo on the right. The old default Letterhead logo lookup was removed
+  - Implements that header with `#header-html`, which Frappe hands to wkhtmltopdf as `--header-html`. The header document is rendered with a different px→mm ratio and is bottom-anchored in the top margin, so every header size is in `mm` and `.print-format` reserves the slot with `margin-top: 27mm` and **no bottom padding**
+  - Left logo is scaled proportionally (`width: auto`) to `14.6mm`, matching the 14.5mm ink height of the address block, and the two bottoms are aligned to within ~0.15mm
+  - Header and body share the same 8mm horizontal padding, so the logos line up with the tables at 22.99mm from the paper edge
+  - Prints **Version** and **Last update** once, above General information (not repeated as the first GI row). **Issue Date is not printed**
   - Places the product photo to the right of Supplier through Sewed label (~24% column); Shade Pantone onward is full width under the photo. Nested 100% tables keep the photo’s right edge lined up with the General information header
   - Names label rows by group (for example Product position, Designer size, Wattage color, Energy color). It does not print the removed Other information block
+  - Packing information ends with **Shipping mark information** and **Q'ty / 20'**
 
 ### Note sharing & login popups
 
@@ -129,6 +142,18 @@ Core Frappe `Note` ignores the Share dialog: it only ever allows `owner = me` or
 - Filtering uses one extra query per boot, so **share changes (grant or revoke) apply on the next page load**; closing a popup marks it seen per user (`Note Seen By`)
 - Existing `public = 1` notes were converted to an **Everyone** share and set back to `public = 0`; `share_status` was backfilled for all notes
 - Implementation: `hksoho/byrydens/note_permissions.py`, `hksoho/public/js/note_override.js`, `hksoho/public/js/note_list_override.js`, patches `add_note_share_status_field` / `migrate_note_public_to_share` / `hide_note_public_field`
+
+### Login & two-factor (OTP App)
+
+Frappe's first-time "OTP App" login only emails a `/qrcode?k=…` link. That link lives in redis for a short time and its `=` is often mangled to `3D` by quoted-printable mail transport, so `?k=3D<key>` reaches the browser and the page falsely reports *Page has expired!*. Users then cannot finish setup.
+
+This app makes setup independent of email delivery:
+
+- **Inline provisioning QR** — `hksoho/byrydens/two_factor_setup.py` patches `frappe.twofactor.get_verification_obj` at runtime and returns the provisioning QR (`qrcode` + `setup: True` + `inline_qr`) in the login response. Email stays a fallback but is no longer required. Applied from `before_request` and `before_job`; idempotent, never raises, logs failures
+- **Inline renderer** — `hksoho/public/js/login_otp_qr_v1.js` (registered via `web_include_js`) wraps the theme's `continue_otp_app(setup, qrcode)` and shows the QR above the verification input. The filename is versioned because `web_include_js` adds no cache-busting query
+- **Tolerant `/qrcode` page** — `hksoho/www/qrcode.py` + `qrcode.html` accept the quoted-printable-damaged forms of the key (`?k=3D<key>`, `?k==<key>`) before giving up, and show an actionable "link has expired" page instead of a bare error
+
+No core file is modified; everything is a runtime patch or an app-level override.
 
 ### Partners & Master Data
 
@@ -246,6 +271,8 @@ Folder name `transport-order-detial` is a historical typo.
 
 - CSS: `/assets/hksoho/css/custom2.css` (included via `app_include_css` in `hooks.py`)
 - JS: `hksoho/public/js/hksoho.js`
+- Login OTP QR: `hksoho/public/js/login_otp_qr_v1.js` (included on website pages via `web_include_js`; bump the `_vN` suffix when editing, since these includes carry no cache-busting query)
+- Print format assets: `hksoho/public/images/pis/by_rydens_logo.jpg` and `cottex_logo.png` (Product Information Sheet header)
 - Note form / list overrides: `hksoho/public/js/note_override.js` (form status pill, public share awareness, refresh hooks) and `hksoho/public/js/note_list_override.js` (`Private` / `Shared` / `Public` indicator with a `share_status` filter route), registered via `doctype_js` / `doctype_list_js`
 
 ## Installation
@@ -309,7 +336,10 @@ Medium (documented; code fix only if approved):
 - PO FTP import skips states beyond `Draft`/`Submitted`
 - Pyramid export paths hardcoded; product import reuses `partner_import_*` key names
 - Workflows / notification publish state not fixture-exported; app git may be dirty vs `upstream/main`
-- Note permissions depend on the `before_request` / `before_job` runtime patch in `hksoho/byrydens/note_permissions.py`. If those hooks are removed, Frappe core's owner-or-public rule applies again (Share dialog silently stops working)
+- Product Sheet **Droptest** gained an `Others` option but has no custom text field, so it prints literally as `Others` (Packing Method and Hangtag do have one)
+- Some Product Sheet **Shipping Mark Information** rows hold pre-Select values (`NO`, `No, with COTTEX Shipping Mark`) that are outside the current option list; they print verbatim until re-saved
+- The **Product Information Sheet** repeating header depends on wkhtmltopdf's `--header-html`. A browser `Ctrl+P` of the Desk print view cannot repeat headers, so it shows the header on page 1 only. Generated/downloaded PDFs repeat it on every page
+- Note permissions depend on the `before_request` / `before_job` runtime patch in `hksoho/byrydens/note_permissions.py`. If those hooks are removed, Frappe core's owner-or-public rule applies again (Share dialog silently stops working). The OTP inline-QR patch in `two_factor_setup.py` is wired to the same two hooks
 
 ## Contributing
 

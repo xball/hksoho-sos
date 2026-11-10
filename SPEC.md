@@ -78,6 +78,10 @@ flowchart LR
 | `hksoho/byrydens/*_api.py` | Whitelisted desk/web APIs |
 | `hksoho/byrydens/customer_quotation_pdf.py` | Quo-Report PDF download override (append print attachments) |
 | `hksoho/byrydens/assignment.py` | Auto-share on ToDo assign (Product Sheet → Read+Write) |
+| `hksoho/byrydens/note_permissions.py` | Runtime replacement of core `Note` permission functions (Share dialog becomes authoritative) |
+| `hksoho/byrydens/two_factor_setup.py` | Runtime patch returning the OTP provisioning QR in the login response |
+| `hksoho/www/` | Website pages (`qrcode.py` / `qrcode.html` — tolerant `/qrcode` handler) |
+| `hksoho/patches/v1_0/` | Post-model-sync data migrations |
 | `hksoho/byrydens/report/` | Script/query reports |
 | `hksoho/byrydens/workspace/` | Desk workspaces |
 | `hksoho/byrydens/web_form/` | Web forms |
@@ -148,7 +152,7 @@ flowchart TD
 | Product Attachment Item | Child | Files in a set |
 | Product Attachment Link | Child | Link set ↔ products |
 | Article Master | Doc | Lighting / article technical specs; Attachments tab includes `product_image` and `files` (`Product Attachment Item`); **Remarks** is Text |
-| Product Sheet | Doc | Supplier product information sheet; autoname = `rydens_model_no`; header includes supplier, customer (Data name), version, last_update, status; sections: general, LED, RoHS child + additional_information, comments child, packing (Packing Method / Hangtag / Droptest; **Others** shows a custom text field), labels (Product, Wattage, Designer, Energy — each with file, position, size, color, preview), photos, support files, Version tab (`version_control`) |
+| Product Sheet | Doc | Supplier product information sheet; autoname = `rydens_model_no`; header includes supplier, customer (Data name), version, **issue_date** (Date, default `Today`, not printed), last_update, status; **Category** (`description`) is a Select of product families; sections: general, LED, RoHS child + additional_information, comments child, packing (Packing Method / Hangtag / Droptest — all with `Others`; custom text for Packing Method and Hangtag only), **Shipping Mark Information** (Select), labels (Product, Wattage, Designer, Energy — each with file, position, size, color, preview; Product and Wattage position/size/color are Selects), photos, support files, Version tab (`version_control`) |
 | Product Sheet Comment | Child | Comment rows on Product Sheet (text, dates, optional photo) |
 | Product Sheet RoHS | Child | RoHS Document Relevant Code (Link → Article Master); unique per parent |
 | Product Sheet Version Control | Child | Version / comment / date history rows |
@@ -233,6 +237,12 @@ flowchart TD
 | transport-order-detial | Transport Order | `transport-order-detail` | No | Yes (folder typo historical) |
 | transport-order2-detail | Transport Order | `transport-order2-detail` | No | Yes |
 
+### Website pages (`hksoho/www/`)
+
+| Route | File | Purpose |
+|-------|------|---------|
+| `/qrcode?k=<key>` | `www/qrcode.py` + `www/qrcode.html` | Tolerant replacement for Frappe's 2FA setup QR page: accepts the literal key, then quoted-printable repairs (`?k=3D<key>`, `?k==<key>`); renders an actionable "link has expired" page (HTTP 403) when the redis key is really gone. The login screen also renders the QR inline, so this page is a fallback only |
+
 ---
 
 ## 9. Hooks & automation
@@ -281,10 +291,24 @@ Core `Note` is hardcoded to `owner = me or public = 1` in `frappe/desk/doctype/n
 
 **Popup invalidation:** `sync_note_share_status` also calls `clear_unseen_notes_cache` (per user, or globally for an `everyone` share); `on_note_update` clears the current user's cache when `notify_on_login` / `notify_on_every_login` / `content` / `title` changes. `bootinfo.notes` is queried at boot, so grants and revocations apply on the next page load.
 
+### Two-factor login (OTP App)
+
+Frappe's first-time OTP-App flow depends on an emailed `/qrcode?k=…` link. That key is a short-lived redis entry (`lifespan_qrcode_image`) and travels inside a quoted-printable MIME part, so clients that do not decode it hand over `?k=3D<key>` and the core page reports *Page has expired!*. Users then cannot complete setup.
+
+| Layer | Artifact | Behaviour |
+|-------|----------|-----------|
+| Server | `byrydens/two_factor_setup.py` | Patches `frappe.twofactor.get_verification_obj`; for `OTP App` when `get_default(user + "_otplogin")` is empty, returns `method: "OTP App"`, `setup: True`, `qrcode: <svg>`, `inline_qr: True` and a prompt. Never raises; failures are logged so login still works |
+| Client | `public/js/login_otp_qr_v1.js` | Registered via `web_include_js`; wraps the theme's global `continue_otp_app(setup, qrcode)` (the theme ignores the `qrcode` argument) and inserts the QR above `#otp_div`. Dependency-free; re-patches at 300ms/1500ms/load because themes bind late. Bump the `_vN` suffix when editing — `web_include_js` entries carry no cache-busting query |
+| Page | `www/qrcode.py` + `www/qrcode.html` | Accepts the literal key first, then quoted-printable repairs (`3D`-prefixed, leading `=`); returns 403 with an actionable "link has expired" page instead of a bare error. Served at `/qrcode` |
+
+Both `two_factor_setup.apply` and `note_permissions.apply` are listed in `before_request` and `before_job`; core files are never edited.
+
 ### Assets / Jinja
 
 - `app_include_css`: `/assets/hksoho/css/custom2.css`
+- `web_include_js`: `/assets/hksoho/js/login_otp_qr_v1.js` (login OTP QR renderer; versioned filename because these includes carry no cache-busting query)
 - Jinja global: `get_image_datauri` → `hksoho.byrydens.utils.get_image_datauri`
+- Print assets: `public/images/pis/by_rydens_logo.jpg`, `public/images/pis/cottex_logo.png` (Product Information Sheet header)
 
 ### Override whitelisted methods
 
@@ -300,7 +324,7 @@ When `doctype == Customer Quotation` and `format == Quo-Report`, the override me
 
 | Format | Path | Notes |
 |--------|------|-------|
-| Product Information Sheet | `byrydens/print_format/product_information_sheet/` | Default print for Product Sheet via Property Setter `product_sheet_default_print_format.json`. Table-based layout for wkhtmltopdf (nested 100% tables; no flex/grid). Version + Last update sit above General information only. Product photo is a 24% right column covering Supplier–Sewed label; Shade Pantone onward is full width under the photo, with the photo right edge aligned to the GI header. RoHS child codes print as a list; Additional information follows. Comments: two stacked cards per page, text above image. Packing prints Packing method, Hangtag, and Droptest (custom text when Others). Label rows are named per group (Product / Designer / Wattage / Energy position, size, and color). Version control table at the end. The removed Other information block is not printed |
+| Product Information Sheet | `byrydens/print_format/product_information_sheet/` | Default print for Product Sheet via Property Setter `product_sheet_default_print_format.json`. Table-based layout for wkhtmltopdf (nested 100% tables; no flex/grid). **Header repeats on every page** via `#header-html` → wkhtmltopdf `--header-html`: By Rydéns logo (left, `14.6mm`, scaled with `width:auto`), AB Rydéns address block (middle), Cottex logo (right, `7.9mm`); assets under `public/images/pis/`. Header sizes are in `mm` because that document renders with a different px→mm ratio and is bottom-anchored in the top margin, so `.print-format` uses `margin-top: 27mm` with **no bottom padding**; 8mm horizontal padding keeps header and body aligned. Version + Last update sit above General information only; **Issue Date is not printed**. Product photo is a 24% right column covering Supplier–Sewed label; Shade Pantone onward is full width under the photo, with the photo right edge aligned to the GI header. RoHS child codes print as a list; Additional information follows. Comments: two stacked cards per page, text above image. Packing prints Packing method, Hangtag, Droptest, then **Shipping mark information** + Q'ty / 20' (custom text when Others for Packing method / Hangtag). Label rows are named per group (Product / Designer / Wattage / Energy position, size, and color). Version control table at the end. The removed Other information block is not printed |
 
 ### Product Sheet controller
 
@@ -319,6 +343,7 @@ When `doctype == Customer Quotation` and `format == Quo-Report`, the override me
   - `hksoho.patches.v1_0.load_product_sheet_rohs` (restore stashed RoHS codes onto `Product Sheet RoHS`)
   - `hksoho.patches.v1_0.set_product_sheet_status_draft` (empty status → Draft)
   - `hksoho.patches.v1_0.product_sheet_customer_to_name` (replace Partner IDs with partner names after Customer became Data)
+  - `hksoho.patches.v1_0.backfill_product_sheet_issue_date` (set `issue_date` from `creation` for existing sheets; new rows default to Today)
 - Note sharing patches (post-model-sync, order matters):
   - `hksoho.patches.v1_0.add_note_share_status_field` (create Custom Field `Note.share_status`, backfill existing notes)
   - `hksoho.patches.v1_0.migrate_note_public_to_share` (convert `public = 1` notes to `DocShare(everyone=1, read=1)` then set `public = 0`)
@@ -474,6 +499,8 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 6. Scheduler can be paused via site `pause_scheduler`; confirm before debugging “missing imports”.
 7. Note access is enforced by a **runtime monkey patch** (`before_request` / `before_job` → `note_permissions.apply`) because core `Note` ignores `DocShare`. Removing those hooks silently reverts Note permissions to `owner = me or public = 1`. Verify with `frappe.get_attr("frappe.desk.doctype.note.note.has_permission")` after deploys.
 8. Note login popups are filtered per user (`owner` + shared). A note shared with **Everyone** pops up for the whole site by design — do not tick Everyone on content that is not intended to be site-wide.
+9. The OTP inline-QR patch (`two_factor_setup.apply`) rides the same two hooks as note permissions. If it stops running, 2FA setup falls back to the emailed `/qrcode` link (which is what made setup fail in the first place). Check `getattr(frappe.twofactor, "_hksoho_inline_qr_patched", False)` on a request and watch the `Inline OTP QR failed` / `OTP QR patch failed` error log titles.
+10. `web_include_js` entries are emitted without a cache-busting query — rename the file (`login_otp_qr_v2.js`) and update `hooks.py` when changing login JS, otherwise browsers keep the old copy.
 
 ---
 
@@ -493,6 +520,9 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 - Pyramid paths hardcoded; product importer uses `partner_import_*` key names
 - No fixtures for Workflows / Notification / web-form publish state
 - App working tree may be dirty vs `upstream/main` (DocTypes, workspaces, untracked reports)
+- Product Sheet **Droptest** offers `Others` but has no custom text field (Packing Method and Hangtag do), so it prints literally as `Others`
+- Product Sheet **Shipping Mark Information** has legacy rows outside the Select options (`NO`, `No, with COTTEX Shipping Mark`); they print verbatim until re-saved
+- Product Information Sheet header repetition depends on wkhtmltopdf `--header-html`; a browser `Ctrl+P` of the Desk print view cannot repeat headers (page 1 only)
 
 ### Low
 
@@ -506,12 +536,15 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 
 | Field | Value |
 |-------|--------|
-| Spec version | 1.3 |
+| Spec version | 1.4 |
 | Source of truth | Code under `apps/hksoho` + live site DocTypes/Workflows |
 | Last full scan | 2026-09-08 |
 | Docs aligned to audit | 2026-09-11 |
 | Quo-Report print attachments | 2026-09-11 |
 | Note sharing & permission-scoped popups | 2026-11-05 |
+| Product Sheet Issue Date + Select fields + Shipping Mark | 2026-11-10 |
+| Product Information Sheet repeating logo header | 2026-11-10 |
+| Inline OTP setup QR (email-independent 2FA) | 2026-11-10 |
 | Maintainer | HKSoHo (`paul@hksoho.net`) |
 
 When DocTypes, hooks, or integrations change, update this SPEC and the README feature tables in the same change set.
