@@ -1,0 +1,44 @@
+{% extends "templates/web.html" %}
+
+{% block title %}{{ _("QR Code") }}{% endblock %}
+
+{% block page_content %}
+{% if qr_expired %}
+	<h1>{{ _("This QR code link has expired") }}</h1>
+	<div class='row'>
+		<div class='col-sm-8'>
+			<p class='text-muted'>
+				{{ _("The link was valid for a limited time and is no longer usable. Please go back to the sign in page and try again.") }}
+			</p>
+			<p class='text-muted'>
+				{{ _("The QR code is also shown directly on the sign in page, so you can scan it there without waiting for the email.") }}
+			</p>
+			<p>
+				<a class='btn btn-primary btn-sm' href='/login'>{{ _("Back to sign in") }}</a>
+			</p>
+		</div>
+	</div>
+{% else %}
+	<h1>{{ _("QR Code for Login Verification") }}</h1>
+	<div class='row'>
+		<div class='col-sm-6'>
+			<p>{{ _("Hi {0}").format(qr_code_user.first_name | e) }},</p>
+
+			<p>{{ _("Steps to verify your login") }}:</p>
+			<ol>
+				<li>{{ _("Open your authentication app on your mobile phone.") }}</li>
+				<li>{{ _("Scan the QR Code and enter the resulting code displayed.") }}</li>
+				<li>{{ _("Return to the Verification screen and enter the code displayed by your authentication app") }}</li>
+			</ol>
+			<br>
+			<p class='text-muted small'>
+				{{ _("Authentication Apps you can use are: ") }}
+				FreeOTP, Google Authenticator, Lastpass Authenticator, Authy and Duo Mobile.
+			</p>
+		</div>
+		<div class='col-sm-6' style='padding-top: 15px;'>
+			<img src="data:image/svg+xml;base64,{{ qrcode_svg }}">
+		</div>
+	</div>
+{% endif %}
+{% endblock %}

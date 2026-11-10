@@ -60,8 +60,24 @@ doc_events = {
 
 # Note permissions are resolved with frappe.get_attr() on every call, so
 # swapping the module attributes is enough to replace the core implementation.
-before_request = ["hksoho.byrydens.note_permissions.apply"]
-before_job = ["hksoho.byrydens.note_permissions.apply"]
+#
+# two_factor_setup returns the 2FA provisioning QR code in the login response so
+# first-time users can scan it on the login screen instead of depending on an
+# emailed /qrcode link (which expires quickly and is often mangled by mail
+# clients). It patches frappe.twofactor at runtime, so it must run per request.
+before_request = [
+    "hksoho.byrydens.note_permissions.apply",
+    "hksoho.byrydens.two_factor_setup.apply",
+]
+before_job = [
+    "hksoho.byrydens.note_permissions.apply",
+    "hksoho.byrydens.two_factor_setup.apply",
+]
+
+# Renders the inline OTP QR code on the login page. The filename carries a
+# version because `web_include_js` entries are emitted without a cache-busting
+# query string; bump it when the file changes.
+web_include_js = ["/assets/hksoho/js/login_otp_qr_v1.js"]
 
 doctype_js = {
     "Note": "public/js/note_override.js",
