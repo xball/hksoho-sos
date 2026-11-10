@@ -29,23 +29,31 @@
 {%- endif -%}
 {%- endif -%}
 {%- endmacro %}
+{% macro page_header() -%}
+<table class="pis-header-table">
+	<tr>
+		<td class="pis-logo-cell pis-logo-cell-left">
+			<img class="pis-logo-left" src="{{ abs_img('/assets/hksoho/images/pis/by_rydens_logo.jpg') }}" alt="By Rydéns" width="32" height="56">
+		</td>
+		<td class="pis-brand">
+			<div class="pis-company">AB Rydéns</div>
+			<div>Södergatan, box 138</div>
+			<div>S-335 23 Gnosjö, Sweden</div>
+			<div>Fax +46 370 33 30 50, Tel +46 370 33 30 40</div>
+		</td>
+		<td class="pis-logo-cell pis-logo-cell-right">
+			<img class="pis-logo-right" src="{{ abs_img('/assets/hksoho/images/pis/cottex_logo.png') }}" alt="Cottex" width="120" height="30">
+		</td>
+	</tr>
+</table>
+{%- endmacro %}
+
+{# Repeating page header. Frappe extracts #header-html and hands it to
+   wkhtmltopdf as --header-html, which renders it on every page. Frappe only
+   keeps the *children* of that div, so the styled wrapper lives inside it. #}
+<div id="header-html"><div class="pis-page-header">{{ page_header() }}</div></div>
 
 <div class="pis">
-	{% set company_logo = frappe.db.get_value("Letter Head", {"is_default": 1}, "image") or "/files/512x512.jpg" %}
-	<table class="pis-header-table">
-		<tr>
-			<td class="pis-logo-cell">
-				<img class="pis-logo" src="{{ abs_img(company_logo) }}" alt="Company Logo" width="70" height="70">
-			</td>
-			<td class="pis-brand">
-				<div class="pis-company">AB Rydéns</div>
-				<div>Södergatan, box 138</div>
-				<div>S-335 23 Gnosjö, Sweden</div>
-				<div>Fax +46 370 33 30 50, Tel +46 370 33 30 40</div>
-			</td>
-		</tr>
-	</table>
-
 	<div class="pis-title">PRODUCT INFORMATION SHEET</div>
 
 	<table class="pis-top" width="100%">
@@ -279,7 +287,7 @@
 		{{ row2("Inner box gross weight:", (doc.inner_box_gross_weight_kg|string + ' KG') if doc.inner_box_gross_weight_kg not in (None, '') else '', "Quantity/inner box:", (doc.quantity_inner_box|string + ' PCS') if doc.quantity_inner_box not in (None, '') else '') }}
 		{{ row2("Middle box gross weight:", (doc.middle_box_gross_weight_kg|string + ' KG') if doc.middle_box_gross_weight_kg not in (None, '') else '', "Quantity/middle box:", (doc.quantity_middle_box|string + ' PCS') if doc.quantity_middle_box not in (None, '') else '') }}
 		{{ row2("Outer carton gross weight:", (doc.outer_carton_gross_weight_kg|string + ' KG') if doc.outer_carton_gross_weight_kg not in (None, '') else '', "Quantity/outer carton:", (doc.quantity_outer_carton|string + ' PCS') if doc.quantity_outer_carton not in (None, '') else '') }}
-		{{ row2("Show BY RYDENS on shipping mark:", doc.show_by_rydens_on_shipping_mark, "Qty/20':", (doc.qty_20|string + ' PCS') if doc.qty_20 not in (None, '') else '') }}
+		{{ row2("Shipping mark information:", doc.show_by_rydens_on_shipping_mark, "Qty/20':", (doc.qty_20|string + ' PCS') if doc.qty_20 not in (None, '') else '') }}
 	</table>
 	</div>
 

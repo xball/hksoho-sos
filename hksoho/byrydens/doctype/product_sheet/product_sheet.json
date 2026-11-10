@@ -18,6 +18,7 @@
   "column_break_header",
   "customer",
   "version",
+  "issue_date",
   "last_update",
   "status",
   "description_section",
@@ -176,6 +177,12 @@
    "label": "Version"
   },
   {
+   "fieldname": "issue_date",
+   "fieldtype": "Date",
+   "label": "Issue Date",
+   "default": "Today"
+  },
+  {
    "fieldname": "last_update",
    "fieldtype": "Date",
    "label": "Last Update"
@@ -238,9 +245,10 @@
   },
   {
    "fieldname": "description",
-   "fieldtype": "Data",
+   "fieldtype": "Select",
    "in_list_view": 1,
-   "label": "Category"
+   "label": "Category",
+   "options": "Floor lamp\nFloorbase\nTable lamp\nLampbase\nWall lamp\nWallbase\nHanging lamp\nPlafond\nSpot light\nWindow pendant\nClip lamp\nShade w/clip\nShade w/rack\nElectrical fitting\nLight-chain w/plug\nLight-chain use battery\nComponent\nSpare part\nBulb"
   },
   {
    "fieldname": "size",
@@ -610,7 +618,7 @@
    "fieldname": "hangtag",
    "fieldtype": "Select",
    "label": "Hangtag",
-   "options": "N/A\nBY RYDENS hangtag\nBY RYDENS handmade hangtag\nOthers"
+   "options": "N/A\nCOTTEX hangtag\nRYDENS hangtag\nRYDENS handmade hangtag\nDesigner hangtag\nOthers"
   },
   {
    "depends_on": "eval:doc.hangtag==\"Others\"",
@@ -623,7 +631,7 @@
    "fieldname": "droptest",
    "fieldtype": "Select",
    "label": "Droptest",
-   "options": "N/A\nISTA 1"
+   "options": "N/A\nISTA 1\nOthers"
   },
   {
    "fieldname": "inner_box_length_cm",
@@ -645,7 +653,7 @@
    "description": "L x W x H / 1000000",
    "fieldname": "inner_box_volume_m3",
    "fieldtype": "Float",
-   "label": "Inner Box Volume (m\u00b3)",
+   "label": "Inner Box Volume (m³)",
    "precision": "6",
    "read_only": 1
   },
@@ -673,7 +681,7 @@
    "description": "L x W x H / 1000000",
    "fieldname": "middle_box_volume_m3",
    "fieldtype": "Float",
-   "label": "Middle Box Volume (m\u00b3)",
+   "label": "Middle Box Volume (m³)",
    "precision": "6",
    "read_only": 1
   },
@@ -701,7 +709,7 @@
    "description": "L x W x H / 1000000",
    "fieldname": "outer_carton_volume_m3",
    "fieldtype": "Float",
-   "label": "Outer Carton Volume (m\u00b3)",
+   "label": "Outer Carton Volume (m³)",
    "precision": "6",
    "read_only": 1
   },
@@ -765,8 +773,9 @@
   },
   {
    "fieldname": "show_by_rydens_on_shipping_mark",
-   "fieldtype": "Data",
-   "label": "Show BY RYDENS on Shipping Mark"
+   "fieldtype": "Select",
+   "label": "Shipping Mark Information",
+   "options": "N/A\nCOTTEX format\nELLOS format\nJOTEX format\nRYDENS format\nOthers"
   },
   {
    "fieldname": "labels_tab",
@@ -785,8 +794,9 @@
   },
   {
    "fieldname": "product_label_position",
-   "fieldtype": "Small Text",
-   "label": "Position"
+   "fieldtype": "Select",
+   "label": "Position",
+   "options": "N/A\nbase (under)\ncanopy (inside)\nlampholder (near)\nplug (near)\nwall box (inside)\nOthers"
   },
   {
    "fieldname": "column_break_product_label",
@@ -810,8 +820,9 @@
   },
   {
    "fieldname": "wattage_label_position",
-   "fieldtype": "Small Text",
-   "label": "Position"
+   "fieldtype": "Select",
+   "label": "Position",
+   "options": "N/A\nlampholder (on)\nlampholder cup (on)\nswivel (on)\nOthers"
   },
   {
    "fieldname": "wattage_label_preview",
@@ -856,7 +867,6 @@
    "label": "Energy Label File"
   },
   {
-   "default": "N/A",
    "fieldname": "energy_label_position",
    "fieldtype": "Small Text",
    "label": "Position"
@@ -915,23 +925,27 @@
   },
   {
    "fieldname": "product_label_size",
-   "fieldtype": "Data",
-   "label": "Size"
+   "fieldtype": "Select",
+   "label": "Size",
+   "options": "N/A\n55mm x 30mm\n75mm x 50mm\nOthers"
   },
   {
    "fieldname": "product_label_color",
-   "fieldtype": "Data",
-   "label": "Color"
+   "fieldtype": "Select",
+   "label": "Color",
+   "options": "N/A\nclear label in black text\nclear label in white text\nsilver label in black text\nOthers"
   },
   {
    "fieldname": "wattage_label_size",
-   "fieldtype": "Data",
-   "label": "Size"
+   "fieldtype": "Select",
+   "label": "Size",
+   "options": "N/A\n25mm x 10mm\n40mm x 15mm\nOthers"
   },
   {
    "fieldname": "wattage_label_color",
-   "fieldtype": "Data",
-   "label": "Color"
+   "fieldtype": "Select",
+   "label": "Color",
+   "options": "N/A\nclear label in black text\nclear label in white text\nsilver label in black text\nOthers"
   },
   {
    "fieldname": "column_break_jtnh",
@@ -997,7 +1011,7 @@
  "image_field": "product_image",
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-03 03:44:38.710729",
+ "modified": "2026-11-10 03:30:12.973156",
  "modified_by": "Administrator",
  "module": "byrydens",
  "name": "Product Sheet",

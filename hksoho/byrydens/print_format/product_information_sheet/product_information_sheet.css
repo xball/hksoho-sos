@@ -15,7 +15,28 @@
 .pis-header-table {
 	width: 100%;
 	border-collapse: collapse;
-	margin-bottom: 6px;
+	margin-bottom: 0;
+}
+/* Repeating page header. Frappe hands #header-html to wkhtmltopdf as
+   --header-html, which draws it on every page. That header document is laid out
+   bottom-anchored inside the top margin, and wkhtmltopdf renders it with a
+   different px->mm ratio, so every size below is expressed in mm/pt (physical
+   units); px values would shrink by roughly a third there. */
+.pis-page-header {
+	position: static;
+	/* No padding here: the header document already inherits the 8mm horizontal
+	   padding of .print-format, which keeps the logos aligned with the body.
+	   Typography is repeated because the header is not inside .pis, so without
+	   this the address block renders with the page's default line-height and
+	   ends up ~2mm taller than the logo. */
+	margin: 0;
+	padding: 0;
+	background: #fff;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 9pt;
+	line-height: 1.25;
+	color: #000;
+	text-align: left;
 }
 .print-format .pis-header-table td {
 	border: none !important;
@@ -27,16 +48,36 @@
 	font-size: 12pt;
 }
 .print-format td.pis-logo-cell {
-	width: 78px !important;
-	max-width: 78px !important;
-	padding: 0 8px 0 0 !important;
 	vertical-align: middle !important;
 }
-.print-format td.pis-logo-cell img.pis-logo {
-	width: 70px !important;
-	height: 70px !important;
-	max-width: 70px !important;
-	max-height: 70px !important;
+/* Logo boxes are sized to the brand block. width:auto preserves the native
+   546:952 ratio so the mark scales down proportionally, and 14.6mm matches the
+   14.5mm ink height of the address block. */
+.print-format .pis-header-table td.pis-logo-cell-left {
+	width: 10.6mm !important;
+	max-width: 10.6mm !important;
+	padding: 0.5mm 2.1mm 0 0 !important;
+	vertical-align: top !important;
+	text-align: left !important;
+}
+.print-format .pis-header-table td.pis-logo-cell-left img.pis-logo-left {
+	width: auto !important;
+	height: 14.6mm !important;
+	max-width: 8.4mm !important;
+	max-height: 14.6mm !important;
+}
+.print-format .pis-header-table td.pis-logo-cell-right {
+	width: 34mm !important;
+	max-width: 34mm !important;
+	padding: 0 0 0 2.1mm !important;
+	vertical-align: middle !important;
+	text-align: right !important;
+}
+.print-format .pis-header-table td.pis-logo-cell-right img.pis-logo-right {
+	width: auto !important;
+	height: 7.9mm !important;
+	max-width: 31.8mm !important;
+	max-height: 7.9mm !important;
 }
 .pis-brand {
 	width: auto;
@@ -100,10 +141,14 @@
 	width: auto;
 }
 .print-format {
-	/* Top padding only affects page 1. wkhtmltopdf margin-top applies to every page. */
-	padding: 0 8mm 8mm 8mm !important;
+	/* Top padding only affects page 1. wkhtmltopdf margin-top applies to every page.
+	   margin-top reserves the repeating header slot: the logos render ~7mm below the
+	   paper edge and ~5.5mm above the body. No bottom padding - the header document
+	   is laid out bottom-anchored in that slot, so bottom padding pushes the logos
+	   up until they are clipped by the page edge. */
+	padding: 0 8mm 0 8mm !important;
 	display: block !important;
-	margin-top: 10mm;
+	margin-top: 27mm;
 }
 .pis-top {
 	width: 100%;
