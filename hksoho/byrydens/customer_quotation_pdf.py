@@ -37,7 +37,7 @@ PRODUCT_SHEET_PDF_MARGINS = {
 }
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist()
 def download_pdf(
 	doctype: str,
 	name: str,

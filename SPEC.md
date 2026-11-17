@@ -30,8 +30,10 @@ HKSoHo is a tailor-made Frappe app that replaces / complements legacy XPIN sourc
 | Bench path | `/home/frappe/frappe-bench` |
 | Site | `sos.byrydens.com` |
 | DB | MariaDB (site `db_type`) |
-| Frappe | v15.x (observed 15.77.0) |
-| Python | ≥ 3.10 (`pyproject.toml`) |
+| Frappe | v15.x (observed **15.127.0**, 2026-11-17) |
+| Python | ≥ 3.10 (`pyproject.toml`); site uses 3.10.12 |
+| Node | **20.20.2** via nvm for asset builds + socketio (`supervisor` command points at nvm node); system `/usr/bin/node` may still be Node 18 |
+| OS | Ubuntu 22.04 LTS (kernel tracked with `linux-image-aws`) |
 | Installed apps | `frappe`, `hksoho`, `print_designer`, `frappe_desk_theme`, `infintrix_theme`, `drive` |
 
 **Production rule:** backup before any DB-affecting change (`bench --site sos.byrydens.com backup`).
@@ -76,7 +78,7 @@ flowchart LR
 | `hksoho/byrydens/doctype/` | Operational DocTypes |
 | `hksoho/byrydens/importing/` | Hourly CSV/TXT importers |
 | `hksoho/byrydens/*_api.py` | Whitelisted desk/web APIs |
-| `hksoho/byrydens/customer_quotation_pdf.py` | Quo-Report PDF download override (append print attachments) |
+| `hksoho/byrydens/customer_quotation_pdf.py` | PDF download override (Quo-Report attachment merge + Product Sheet margins); **login required** (`@frappe.whitelist()`, no `allow_guest`) |
 | `hksoho/byrydens/assignment.py` | Auto-share on ToDo assign (Product Sheet → Read+Write) |
 | `hksoho/byrydens/note_permissions.py` | Runtime replacement of core `Note` permission functions (Share dialog becomes authoritative) |
 | `hksoho/byrydens/two_factor_setup.py` | Runtime patch returning the OTP provisioning QR in the login response |
@@ -316,7 +318,9 @@ Both `two_factor_setup.apply` and `note_permissions.apply` are listed in `before
 |----------|-------------|
 | `frappe.utils.print_format.download_pdf` | `hksoho.byrydens.customer_quotation_pdf.download_pdf` |
 
-When `doctype == Customer Quotation` and `format == Quo-Report`, the override merges selected `print_files` (Print checked) after the Quo-Report PDF: PDF pages via pypdf; images via PIL → single-page PDF. Other doctypes/formats call through unchanged.
+When `doctype == Customer Quotation` and `format == Quo-Report`, the override merges selected `print_files` (Print checked) after the Quo-Report PDF: PDF pages via pypdf; images via PIL → single-page PDF. Product Sheet downloads use tighter PDF margins. Other doctypes/formats call through unchanged.
+
+**Auth:** `download_pdf` is `@frappe.whitelist()` only (Guest denied as of 2026-11-17). Print permission is still enforced via `validate_print_permission` / core behaviour for the requested doctype.
 
 **Print format note:** `Quo-Report` is a **Print Designer** format stored in the site DB (not exported as app fixtures). HTML print preview is unchanged; attachment append applies to PDF download only.
 
@@ -328,7 +332,7 @@ When `doctype == Customer Quotation` and `format == Quo-Report`, the override me
 
 ### Product Sheet controller
 
-- `product_sheet.py`: `validate_unique_rohs`; `calculate_qty_20` → `qty_20 = round(28 / (outer_carton_volume_m3 * quantity_outer_carton))` or `0`
+- `product_sheet.py`: `validate_unique_rohs`; `calculate_qty_20` → `qty_20 = round(28 * quantity_outer_carton / outer_carton_volume_m3)` or `0`
 - `product_sheet.js`: carton volume = L × W × H / 1_000_000; same qty/20 formula on refresh, volume, and outer-carton qty; client duplicate RoHS check; comment_no on add; version_control date/version defaults
 - Select option lists copied from Article Master for: `visible_cable_length`, `visible_suspension_length` (AM `maximum_visible_cable_length`); `cable_color`, `switch_dimmer_color` (AM `cable_color`); `cable_type`; `switch_type`
 
@@ -492,15 +496,19 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 ## 14. Security & operations notes
 
 1. Treat `sos.byrydens.com` as production; avoid speculative schema edits.
-2. Before DocType JSON, patches, fixtures, or write SQL: run `bench --site sos.byrydens.com backup` (add `--with-files` if file storage is involved).
-3. Never commit `site_config.json` secrets, AWS keys, or FTP passwords into this repo, docs, or bench-root markdown.
-4. Prefer `developer_mode: 0` on production unless actively customizing.
+2. Before DocType JSON, patches, fixtures, or write SQL: run `bench --site sos.byrydens.com backup` (add `--with-files` only when needed — private files ~14G; prefer off-box file archives).
+3. Never commit `site_config.json` secrets, AWS keys, or FTP passwords into this repo, docs, or bench-root markdown. Rotate MS365 client secrets if exposed.
+4. Keep `developer_mode: 0` on production (confirmed **0** on 2026-11-17) unless actively customizing; restart/reload workers after site_config changes.
 5. Whitelisted maintenance APIs (`fix_po_item_order_status_*`) can mutate many rows — run dry-run first; note unsafe default on `fix_po_item_order_status_for_shipped_to`.
 6. Scheduler can be paused via site `pause_scheduler`; confirm before debugging “missing imports”.
 7. Note access is enforced by a **runtime monkey patch** (`before_request` / `before_job` → `note_permissions.apply`) because core `Note` ignores `DocShare`. Removing those hooks silently reverts Note permissions to `owner = me or public = 1`. Verify with `frappe.get_attr("frappe.desk.doctype.note.note.has_permission")` after deploys.
 8. Note login popups are filtered per user (`owner` + shared). A note shared with **Everyone** pops up for the whole site by design — do not tick Everyone on content that is not intended to be site-wide.
 9. The OTP inline-QR patch (`two_factor_setup.apply`) rides the same two hooks as note permissions. If it stops running, 2FA setup falls back to the emailed `/qrcode` link (which is what made setup fail in the first place). Check `getattr(frappe.twofactor, "_hksoho_inline_qr_patched", False)` on a request and watch the `Inline OTP QR failed` / `OTP QR patch failed` error log titles.
 10. `web_include_js` entries are emitted without a cache-busting query — rename the file (`login_otp_qr_v2.js`) and update `hooks.py` when changing login JS, otherwise browsers keep the old copy.
+11. PDF download override must stay **login-only** (`allow_guest` removed 2026-11-17). Guest print probing should return 403/PermissionError.
+12. Item Inspection Wizard repo JSON has `apply_document_permissions: 0` — confirm live Role / User Permission scoping for Partner users; prefer enabling document permissions or scoped APIs.
+13. Node 20 for builds/socketio: nvm at `~/.nvm`; `config/supervisor.conf` socketio `command=` uses the nvm Node 20 binary. After editing that file: `sudo supervisorctl reread && sudo supervisorctl update`.
+14. Keep Frappe on current **version-15** patch releases for published GHSA/CVE fixes (bench upgraded to **15.127.0** on 2026-11-17). Disk: avoid large `--with-files` backups on the 78G root volume; prune `frappe-bench/temp`, rotated logs (`monitor.json.log` grows when `monitor: 1`), and old `/home/frappe/backups` archives.
 
 ---
 
@@ -509,8 +517,8 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 ### Critical / high
 
 - Plaintext cloud credentials must not remain in bench markdown files
-- Production `developer_mode` often left on
 - `fix_po_item_order_status_for_shipped_to(dry_run=False)` mutates by default
+- Item Inspection Wizard `apply_document_permissions: 0` (verify live Partner scoping)
 
 ### Medium
 
@@ -523,6 +531,8 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 - Product Sheet **Droptest** offers `Others` but has no custom text field (Packing Method and Hangtag do), so it prints literally as `Others`
 - Product Sheet **Shipping Mark Information** has legacy rows outside the Select options (`NO`, `No, with COTTEX Shipping Mark`); they print verbatim until re-saved
 - Product Information Sheet header repetition depends on wkhtmltopdf `--header-html`; a browser `Ctrl+P` of the Desk print view cannot repeat headers (page 1 only)
+- Site `monitor: 1` grows `logs/monitor.json.log` — rotate or set `monitor: 0` if unused
+- Root disk is tight for full file backups; use off-box storage for `--with-files`
 
 ### Low
 
@@ -530,13 +540,20 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 - `test_html` leftover DocType
 - `transport-order-detial` folder typo
 
+### Resolved (ops, 2026-11-17)
+
+- Production `developer_mode` set to **0**
+- Frappe upgraded **15.123.1 → 15.127.0** (covers published v15 advisory floors through 15.122.0+)
+- `download_pdf` Guest access removed
+- Socketio / builds on **Node 20.20.2** (nvm); kernel **6.8.0-1069-aws**
+
 ---
 
 ## 16. Document control
 
 | Field | Value |
 |-------|--------|
-| Spec version | 1.4 |
+| Spec version | 1.5 |
 | Source of truth | Code under `apps/hksoho` + live site DocTypes/Workflows |
 | Last full scan | 2026-09-08 |
 | Docs aligned to audit | 2026-09-11 |
@@ -545,6 +562,7 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 | Product Sheet Issue Date + Select fields + Shipping Mark | 2026-11-10 |
 | Product Information Sheet repeating logo header | 2026-11-10 |
 | Inline OTP setup QR (email-independent 2FA) | 2026-11-10 |
+| Security harden + Frappe 15.127.0 + Node 20 ops | 2026-11-17 |
 | Maintainer | HKSoHo (`paul@hksoho.net`) |
 
 When DocTypes, hooks, or integrations change, update this SPEC and the README feature tables in the same change set.

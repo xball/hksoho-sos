@@ -4,7 +4,7 @@ Custom [Frappe](https://frappe.io) ERP application for **By Rydéns** sourcing o
 
 | | |
 |---|---|
-| **Framework** | Frappe **v15** (bench currently on 15.77.x) |
+| **Framework** | Frappe **v15** (bench currently on **15.127.0**) |
 | **App** | `hksoho` (tailor-made) |
 | **Production site** | `sos.byrydens.com` |
 | **Publisher** | [HKSoHo](mailto:paul@hksoho.net) |
@@ -104,7 +104,7 @@ Declared in `hksoho/modules.txt`.
 - **Additional Information** sits next to RoHS on the form and prints immediately after the RoHS block
 - **Comment for the Product** is a child table. The PDF prints **two stacked comments per page**, with text above the photo
 - **Version** tab holds **Version Control** rows (version, comment, date); the PDF prints that table at the end
-- **Q'ty / 20'** is read-only. Formula: `round(28 / (outer carton volume × quantity / outer carton))`. The same formula is shown as the field description. Recalculated when packing volume or outer-carton qty changes, and again on save
+- **Q'ty / 20'** is read-only. Formula: `round(28 × quantity / outer carton ÷ outer carton volume)`. The same formula is shown as the field description. Recalculated when packing volume or outer-carton qty changes, and again on save
 - **Packing Information** is three fields: **Packing Method**, **Hangtag**, and **Droptest**
   - Packing Method: Light Box, Standard Box, Grand Box, Color Box, Mailbox, Shrink pack, OPP, Others
   - Hangtag: N/A, COTTEX hangtag, RYDENS hangtag, RYDENS handmade hangtag, Designer hangtag, Others
@@ -326,8 +326,9 @@ See also [SPEC.md](SPEC.md) for the full technical inventory.
 High / ops (needs explicit approval to change production):
 
 - Plaintext cloud credentials must not live in bench markdown (e.g. avoid committing key material under the bench root)
-- Production `developer_mode` should normally be off unless actively customizing
+- Production `developer_mode` is **0** on `sos.byrydens.com` (set 2026-11-17); keep it off unless actively customizing
 - `fix_po_item_order_status_for_shipped_to(dry_run=False)` mutates by default — safer default is `True`
+- Prefer **DB-only** on-disk backups; store `--with-files` archives off-box (private files alone are ~14G). Keep Node **20** for `bench build` / socketio (nvm path in `config/supervisor.conf`)
 
 Medium (documented; code fix only if approved):
 
