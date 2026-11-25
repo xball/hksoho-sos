@@ -14,56 +14,70 @@ from hksoho.byrydens.permissions import (
 
 @frappe.whitelist()
 def get_product_attachments(product_name):
-    # Returns file URLs, so it must not be reachable by supplier accounts.
-    require_internal()
+    """Return attachment HTML for a Product.
+
+    Internal staff may load any product's attachments. Supplier accounts may
+    only load attachments for products in their Partner scope (same rules as
+    ``check_product_supplier_permission``). Write/upload APIs stay staff-only.
+    """
+    if not product_name:
+        return {"html": "<p>No associated attachments</p>"}
+
+    if not frappe.db.exists("Product", product_name):
+        frappe.throw(_("Product {0} not found").format(product_name), frappe.DoesNotExistError)
+
+    check_doctype_permission("Product", "read", product_name)
+
+    if not is_internal_user() and not check_product_supplier_permission(product_name):
+        frappe.throw(
+            _("You do not have permission to perform this action."),
+            frappe.PermissionError,
+        )
+
     try:
-        # Debug: Log input
-        frappe.log_error(message=f"Fetching attachments for product: {product_name}", title="Product Attachment Debug")
-
-        # Check user permission
-        has_permission = frappe.has_permission('Product Attachment Link', 'read')
-        frappe.log_error(message=f"User permission for Product Attachment Link: {has_permission}", title="Product Attachment Debug")
-
-        # Fetch associated attachment links
-        links = frappe.get_all('Product Attachment Link', 
-                              filters={'product': product_name},
-                              fields=['parent'])
-        frappe.log_error(message=f"Found {len(links)} links", title="Product Attachment Debug")
+        links = frappe.get_all(
+            "Product Attachment Link",
+            filters={"product": product_name},
+            fields=["parent"],
+        )
 
         if not links:
-            return {'html': '<p>No associated attachments</p>'}
+            return {"html": "<p>No associated attachments</p>"}
 
-        attachment_names = [link['parent'] for link in links]
-        frappe.log_error(message=f"Attachment Names: {attachment_names}", title="Product Attachment Debug")
+        attachment_names = [link["parent"] for link in links]
 
-        # Validate attachment names
-        valid_attachments = frappe.get_all('Product Attachment',
-                                          filters={'name': ['in', attachment_names],'active': 1},
-                                          fields=['name'])
-        valid_names = [att['name'] for att in valid_attachments]
-        frappe.log_error(message=f"Valid Attachment Names: {valid_names}", title="Product Attachment Debug")
+        valid_attachments = frappe.get_all(
+            "Product Attachment",
+            filters={"name": ["in", attachment_names], "active": 1},
+            fields=["name"],
+        )
+        valid_names = [att["name"] for att in valid_attachments]
 
-        # Fetch attachment details for valid names only
-        attachments = frappe.get_all('Product Attachment',
-                                   filters={'name': ['in', valid_names],'active': 1},
-                                   fields=['name', 'attachment_name', 'file_type', 'attachment_file'])
-        frappe.log_error(message=f"Found {len(attachments)} attachments", title="Product Attachment Debug")
+        attachments = frappe.get_all(
+            "Product Attachment",
+            filters={"name": ["in", valid_names], "active": 1},
+            fields=["name", "attachment_name", "file_type", "attachment_file"],
+        )
 
-        # Generate HTML table
         html = '<table class="table table-bordered">'
-        html += '<thead><tr><th>File Name</th><th>Type</th><th>Download</th></tr></thead>'
-        html += '<tbody>'
+        html += "<thead><tr><th>File Name</th><th>Type</th><th>Download</th></tr></thead>"
+        html += "<tbody>"
         for attachment in attachments:
             attachment_url = f'/app/product-attachment/{attachment["name"]}'
-            html += f'<tr><td><a href="{attachment_url}" target="_blank">{attachment.attachment_name}</a></td><td>{attachment.file_type}</td><td><a href="{attachment.attachment_file}" target="_blank">Download</a></td></tr>'
-        
-        html += '</tbody></table>'
+            html += (
+                f'<tr><td><a href="{attachment_url}" target="_blank">'
+                f'{attachment.attachment_name}</a></td>'
+                f"<td>{attachment.file_type}</td>"
+                f'<td><a href="{attachment.attachment_file}" target="_blank">Download</a></td></tr>'
+            )
 
-        return {'html': html}
+        html += "</tbody></table>"
 
-    except Exception as e:
+        return {"html": html}
+
+    except Exception:
         frappe.log_error(message=frappe.get_traceback(), title="Product Attachment Error")
-        return {'html': '<p>Error loading attachments</p>'}
+        return {"html": "<p>Error loading attachments</p>"}
 
 @frappe.whitelist()
 def link_attachments_to_products(file_docs, products):

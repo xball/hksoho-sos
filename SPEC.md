@@ -78,6 +78,7 @@ flowchart LR
 | `hksoho/byrydens/doctype/` | Operational DocTypes |
 | `hksoho/byrydens/importing/` | Hourly CSV/TXT importers |
 | `hksoho/byrydens/*_api.py` | Whitelisted desk/web APIs |
+| `hksoho/byrydens/permissions.py` | Shared auth helpers (`is_internal_user`, `require_internal`, `require_partner_scope`, …) |
 | `hksoho/byrydens/customer_quotation_pdf.py` | PDF download override (Quo-Report attachment merge + Product Sheet margins); **login required** (`@frappe.whitelist()`, no `allow_guest`) |
 | `hksoho/byrydens/assignment.py` | Auto-share on ToDo assign (Product Sheet → Read+Write) |
 | `hksoho/byrydens/note_permissions.py` | Runtime replacement of core `Note` permission functions (Share dialog becomes authoritative) |
@@ -376,7 +377,8 @@ When `doctype == Customer Quotation` and `format == Quo-Report`, the override me
 
 ### Products / files — `byrydens/product_files_api.py`
 
-- `get_product_attachments`, `link_attachments_to_products`
+- `get_product_attachments` — fills Product form **Attachments** tab (`list_of_attachment` HTML via Client Script). **Internal staff** may load any product; **Supplier Only** only when `check_product_supplier_permission(product)` passes (Partner User Permission + Product.supplier or PO history). Requires Product `read`. Upload/write path stays staff-only.
+- `link_attachments_to_products` — staff-only (`require_internal`)
 - `get_po_items_for_product`, `get_purchase_order_items_for_product`
 - `get_xpin_po_items_for_product` (+ older variants)
 - `get_supplier_allowed_articles`, `get_supplier_product_query`, `check_product_supplier_permission`
@@ -507,8 +509,9 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 10. `web_include_js` entries are emitted without a cache-busting query — rename the file (`login_otp_qr_v2.js`) and update `hooks.py` when changing login JS, otherwise browsers keep the old copy.
 11. PDF download override must stay **login-only** (`allow_guest` removed 2026-11-17). Guest print probing should return 403/PermissionError.
 12. Item Inspection Wizard repo JSON has `apply_document_permissions: 0` — confirm live Role / User Permission scoping for Partner users; prefer enabling document permissions or scoped APIs.
-13. Node 20 for builds/socketio: nvm at `~/.nvm`; `config/supervisor.conf` socketio `command=` uses the nvm Node 20 binary. After editing that file: `sudo supervisorctl reread && sudo supervisorctl update`.
-14. Keep Frappe on current **version-15** patch releases for published GHSA/CVE fixes (bench upgraded to **15.127.0** on 2026-11-17). Disk: avoid large `--with-files` backups on the 78G root volume; prune `frappe-bench/temp`, rotated logs (`monitor.json.log` grows when `monitor: 1`), and old `/home/frappe/backups` archives.
+13. `get_product_attachments` is **not** staff-only: suppliers may load file URLs for Partner-scoped products. Do not widen it to unrestricted `get_all` without the supplier gate. `link_attachments_to_products` must remain `require_internal`.
+14. Node 20 for builds/socketio: nvm at `~/.nvm`; `config/supervisor.conf` socketio `command=` uses the nvm Node 20 binary. After editing that file: `sudo supervisorctl reread && sudo supervisorctl update`.
+15. Keep Frappe on current **version-15** patch releases for published GHSA/CVE fixes (bench upgraded to **15.127.0** on 2026-11-17). Disk: avoid large `--with-files` backups on the 78G root volume; prune `frappe-bench/temp`, rotated logs (`monitor.json.log` grows when `monitor: 1`), and old `/home/frappe/backups` archives.
 
 ---
 
@@ -553,7 +556,7 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 
 | Field | Value |
 |-------|--------|
-| Spec version | 1.5 |
+| Spec version | 1.6 |
 | Source of truth | Code under `apps/hksoho` + live site DocTypes/Workflows |
 | Last full scan | 2026-09-08 |
 | Docs aligned to audit | 2026-09-11 |
@@ -563,6 +566,7 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 | Product Information Sheet repeating logo header | 2026-11-10 |
 | Inline OTP setup QR (email-independent 2FA) | 2026-11-10 |
 | Security harden + Frappe 15.127.0 + Node 20 ops | 2026-11-17 |
+| Supplier-scoped Product Attachments tab API | 2026-11-25 |
 | Maintainer | HKSoHo (`paul@hksoho.net`) |
 
 When DocTypes, hooks, or integrations change, update this SPEC and the README feature tables in the same change set.
