@@ -253,6 +253,37 @@
 	<div class="pis-block">—</div>
 	{% endif %}
 
+	{% if doc.complaint_record %}
+	{% for page_start in range(0, doc.complaint_record|length, 2) %}
+	<div class="pis-comments-page{% if page_start + 2 >= doc.complaint_record|length %} pis-comments-page-last{% endif %}">
+		<div class="pis-section-title">Complaint Record</div>
+		{% for c in doc.complaint_record[page_start:page_start + 2] %}
+		<div class="pis-comment-card">
+			<div class="pis-comment-no">{{ c.comment_no or (page_start + loop.index) }}</div>
+			<div><b>Complaint:</b> {{ v(c.comment) }}
+				{% if c.comment_date %}<span class="pis-date">({{ frappe.format(c.comment_date, {'fieldtype':'Date'}) }})</span>{% endif %}
+			</div>
+			<div><b>Supplier reply:</b> {{ v(c.supplier_reply) }}
+				{% if c.supplier_reply_date %}<span class="pis-date">({{ frappe.format(c.supplier_reply_date, {'fieldtype':'Date'}) }})</span>{% endif %}
+			</div>
+			{% if c.attachment %}
+			<table class="pis-comment-img-box">
+				<tr>
+					<td>
+						<img class="pis-comment-img" src="{{ abs_img(c.attachment) }}" alt="Complaint photo">
+					</td>
+				</tr>
+			</table>
+			{% endif %}
+		</div>
+		{% endfor %}
+	</div>
+	{% endfor %}
+	{% else %}
+	<div class="pis-section-title">Complaint Record</div>
+	<div class="pis-block">—</div>
+	{% endif %}
+
 	<div class="pis-packing">
 	<div class="pis-section-title">Packing information</div>
 	<table class="pis-table pis-grid">

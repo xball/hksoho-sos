@@ -82,6 +82,8 @@
   "additional_information",
   "comments_section",
   "comments",
+  "complaint_record_section",
+  "complaint_record",
   "packing_tab",
   "packing_section",
   "packing_method",
@@ -92,6 +94,7 @@
   "column_break_packing_2",
   "droptest",
   "section_break_xsqn",
+  "inner_box_column",
   "inner_box_width_cm",
   "inner_box_length_cm",
   "inner_box_height_cm",
@@ -102,8 +105,8 @@
   "middle_box_height_cm",
   "middle_box_volume_m3",
   "column_break_agty",
-  "outer_carton_length_cm",
   "outer_carton_width_cm",
+  "outer_carton_length_cm",
   "outer_carton_height_cm",
   "outer_carton_volume_m3",
   "packing_weights_section",
@@ -177,10 +180,10 @@
    "label": "Version"
   },
   {
+   "default": "Today",
    "fieldname": "issue_date",
    "fieldtype": "Date",
-   "label": "Issue Date",
-   "default": "Today"
+   "label": "Issue Date"
   },
   {
    "fieldname": "last_update",
@@ -597,6 +600,17 @@
    "options": "Product Sheet Comment"
   },
   {
+   "fieldname": "complaint_record_section",
+   "fieldtype": "Section Break",
+   "label": "Complaint Record"
+  },
+  {
+   "fieldname": "complaint_record",
+   "fieldtype": "Table",
+   "label": "Complaint Record",
+   "options": "Product Sheet Complaint Record"
+  },
+  {
    "fieldname": "packing_section",
    "fieldtype": "Section Break",
    "label": "Packing Information"
@@ -653,7 +667,7 @@
    "description": "L x W x H / 1000000",
    "fieldname": "inner_box_volume_m3",
    "fieldtype": "Float",
-   "label": "Inner Box Volume (m³)",
+   "label": "Inner Box Volume (m\u00b3)",
    "precision": "6",
    "read_only": 1
   },
@@ -681,7 +695,7 @@
    "description": "L x W x H / 1000000",
    "fieldname": "middle_box_volume_m3",
    "fieldtype": "Float",
-   "label": "Middle Box Volume (m³)",
+   "label": "Middle Box Volume (m\u00b3)",
    "precision": "6",
    "read_only": 1
   },
@@ -709,7 +723,7 @@
    "description": "L x W x H / 1000000",
    "fieldname": "outer_carton_volume_m3",
    "fieldtype": "Float",
-   "label": "Outer Carton Volume (m³)",
+   "label": "Outer Carton Volume (m\u00b3)",
    "precision": "6",
    "read_only": 1
   },
@@ -765,7 +779,7 @@
   },
   {
    "default": "0",
-   "description": "28 / (outer carton volume x quantity / outer carton)",
+   "description": "28 x quantity / outer carton / outer carton volume",
    "fieldname": "qty_20",
    "fieldtype": "Int",
    "label": "Q'ty / 20' (PCS)",
@@ -982,11 +996,13 @@
   },
   {
    "fieldname": "column_break_hueh",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "label": "Middle Box"
   },
   {
    "fieldname": "column_break_agty",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "label": "Outer Carton"
   },
   {
    "fieldname": "packing_tab",
@@ -1006,12 +1022,17 @@
    "fieldname": "column_break_olji",
    "fieldtype": "Section Break",
    "label": "Additional Information"
+  },
+  {
+   "fieldname": "inner_box_column",
+   "fieldtype": "Column Break",
+   "label": "Inner Box"
   }
  ],
  "image_field": "product_image",
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-10 03:30:12.973156",
+ "modified": "2026-12-09 03:26:45.887438",
  "modified_by": "Administrator",
  "module": "byrydens",
  "name": "Product Sheet",
@@ -1062,6 +1083,12 @@
    "report": 1,
    "role": "Accounts Manager",
    "share": 1,
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "role": "Supplier Only",
    "write": 1
   }
  ],

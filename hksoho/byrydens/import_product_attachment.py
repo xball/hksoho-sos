@@ -12,6 +12,21 @@ frappe.flags.in_migrate = True
 # 斷點續傳記錄檔
 RESUME_FILE = "/home/frappe/frappe-bench/temp/product_attachment_resume.json"
 
+VALID_FILE_TYPES = {
+    "Assembly Instruction", "BOM List", "Certificate", "DoC (CE / RoHS / REACH)",
+    "DoC (PPWR)", "Artwork layout", "Drawing", "Label", "Packing Detail",
+    "Product sheet", "QC report", "Technical document", "Other",
+}
+FILE_TYPE_RENAMES = {
+    "Packaging Instruction": "Packing Detail",
+    "Production sheet": "Product sheet",
+}
+
+def map_file_type(old_type):
+    """Map a legacy Type value to the current Product Attachment File Type list."""
+    old_type = FILE_TYPE_RENAMES.get(old_type, old_type)
+    return old_type if old_type in VALID_FILE_TYPES else "Other"
+
 def get_last_processed_index():
     if os.path.exists(RESUME_FILE):
         try:
@@ -67,7 +82,7 @@ def run_test(excel_path=None, local_folder=None, batch_size=200):
                     save_progress(idx, total)
                     continue
 
-                file_type = str(row["Type"]).strip()
+                file_type = map_file_type(str(row["Type"]).strip())
                 upload_date = pd.to_datetime(row["Uploaded Date"]).date()
                 uploaded_by_name = str(row["Uploaded By"]).strip()
                 article_numbers = str(row["Article Numbers"]).strip() if pd.notna(row["Article Numbers"]) else ""

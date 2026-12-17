@@ -207,10 +207,10 @@ jinja = {
 # permission_query_conditions = {
 # 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
 # }
-#
-# has_permission = {
-# 	"Event": "frappe.desk.doctype.event.event.has_permission",
-# }
+
+has_permission = {
+	"Product Sheet": "hksoho.byrydens.doctype.product_sheet.product_sheet.has_permission",
+}
 
 # DocType Class
 # ---------------

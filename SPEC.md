@@ -151,12 +151,13 @@ flowchart TD
 | Load-Dest Port | Doc | Port reference |
 | Product | Doc | Product catalog |
 | Product Group | Doc | Product grouping |
-| Product Attachment | Doc | Multi-file attachment set |
+| Product Attachment | Doc | Multi-file attachment set; **File Type** (required Select): Assembly Instruction, BOM List, Certificate, DoC (CE / RoHS / REACH), DoC (PPWR), Artwork layout, Drawing, Label, Packing Detail, Product sheet, QC report, Technical document, Other (legacy types were migrated by `update_product_attachment_file_types`) |
 | Product Attachment Item | Child | Files in a set |
 | Product Attachment Link | Child | Link set ↔ products |
 | Article Master | Doc | Lighting / article technical specs; Attachments tab includes `product_image` and `files` (`Product Attachment Item`); **Remarks** is Text |
-| Product Sheet | Doc | Supplier product information sheet; autoname = `rydens_model_no`; header includes supplier, customer (Data name), version, **issue_date** (Date, default `Today`, not printed), last_update, status; **Category** (`description`) is a Select of product families; sections: general, LED, RoHS child + additional_information, comments child, packing (Packing Method / Hangtag / Droptest — all with `Others`; custom text for Packing Method and Hangtag only), **Shipping Mark Information** (Select), labels (Product, Wattage, Designer, Energy — each with file, position, size, color, preview; Product and Wattage position/size/color are Selects), photos, support files, Version tab (`version_control`) |
+| Product Sheet | Doc | Supplier product information sheet; autoname = `rydens_model_no`; header includes supplier, customer (Data name), version, **issue_date** (Date, default `Today`, not printed), last_update, status; **Category** (`description`) is a Select of product families; sections: general, LED, RoHS child + additional_information, comments child, **complaint_record** child, packing (Packing Method / Hangtag / Droptest — all with `Others`; custom text for Packing Method and Hangtag only), **Shipping Mark Information** (Select), labels (Product, Wattage, Designer, Energy — each with file, position, size, color, preview; Product and Wattage position/size/color are Selects), photos, support files, Version tab (`version_control`) |
 | Product Sheet Comment | Child | Comment rows on Product Sheet (text, dates, optional photo) |
+| Product Sheet Complaint Record | Child | Complaint rows on Product Sheet: No., complaint date, complaint text, supplier reply + reply date, optional photo (`Attach Image`) |
 | Product Sheet RoHS | Child | RoHS Document Relevant Code (Link → Article Master); unique per parent |
 | Product Sheet Version Control | Child | Version / comment / date history rows |
 | Customer Quotation | Doc | Customer-facing cost / price worksheet; links Article Master via `articale_master`; **Print Attachments** tab (`print_files`) |
@@ -223,7 +224,7 @@ flowchart TD
 |-----------|-------------------|
 | Partners | Partner, Role / Permission Manager |
 | Products | Product, Article Master, Product Attachment, Product Sheet, Customer Quotation, Internal Evaluation |
-| Purchase Orders | PO list, Inspection list/event/calendar, Item inspection wizard, Undelivered Items |
+| Purchase Orders | PO list, PO Detail, Inspection (Create inspection report, Inspection report, Inspection report (list)), Inspection Event (Supplier inspection application, Inspection arrange schedule list / calendar), Undelivered Items (shortcut labels renamed 2026-12-06) |
 | Transports | Transport Order, Vessels, Vessels Time Table |
 | Reports | Orders Due To Pay, Shipment On Water, Undelivered Items |
 | Utilities | ToDo, Drive, Note |
@@ -310,7 +311,7 @@ Both `two_factor_setup.apply` and `note_permissions.apply` are listed in `before
 
 - `app_include_css`: `/assets/hksoho/css/custom2.css`
 - `web_include_js`: `/assets/hksoho/js/login_otp_qr_v1.js` (login OTP QR renderer; versioned filename because these includes carry no cache-busting query)
-- Jinja global: `get_image_datauri` → `hksoho.byrydens.utils.get_image_datauri`
+- Jinja global: `get_image_datauri` → `hksoho.byrydens.utils.get_image_datauri` (reads via the `File` doc's `get_content()`, falls back to the site `private/files` / `public/files` path, returns `""` on any error so a missing image never breaks a PDF)
 - Print assets: `public/images/pis/by_rydens_logo.jpg`, `public/images/pis/cottex_logo.png` (Product Information Sheet header)
 
 ### Override whitelisted methods
@@ -329,13 +330,20 @@ When `doctype == Customer Quotation` and `format == Quo-Report`, the override me
 
 | Format | Path | Notes |
 |--------|------|-------|
-| Product Information Sheet | `byrydens/print_format/product_information_sheet/` | Default print for Product Sheet via Property Setter `product_sheet_default_print_format.json`. Table-based layout for wkhtmltopdf (nested 100% tables; no flex/grid). **Header repeats on every page** via `#header-html` → wkhtmltopdf `--header-html`: By Rydéns logo (left, `14.6mm`, scaled with `width:auto`), AB Rydéns address block (middle), Cottex logo (right, `7.9mm`); assets under `public/images/pis/`. Header sizes are in `mm` because that document renders with a different px→mm ratio and is bottom-anchored in the top margin, so `.print-format` uses `margin-top: 27mm` with **no bottom padding**; 8mm horizontal padding keeps header and body aligned. Version + Last update sit above General information only; **Issue Date is not printed**. Product photo is a 24% right column covering Supplier–Sewed label; Shade Pantone onward is full width under the photo, with the photo right edge aligned to the GI header. RoHS child codes print as a list; Additional information follows. Comments: two stacked cards per page, text above image. Packing prints Packing method, Hangtag, Droptest, then **Shipping mark information** + Q'ty / 20' (custom text when Others for Packing method / Hangtag). Label rows are named per group (Product / Designer / Wattage / Energy position, size, and color). Version control table at the end. The removed Other information block is not printed |
+| Product Information Sheet | `byrydens/print_format/product_information_sheet/` | Default print for Product Sheet via Property Setter `product_sheet_default_print_format.json`. Table-based layout for wkhtmltopdf (nested 100% tables; no flex/grid). **Header repeats on every page** via `#header-html` → wkhtmltopdf `--header-html`: By Rydéns logo (left, `14.6mm`, scaled with `width:auto`), AB Rydéns address block (middle), Cottex logo (right, `7.9mm`); assets under `public/images/pis/`. Header sizes are in `mm` because that document renders with a different px→mm ratio and is bottom-anchored in the top margin, so `.print-format` uses `margin-top: 27mm` with **no bottom padding**; 8mm horizontal padding keeps header and body aligned. Version + Last update sit above General information only; **Issue Date is not printed**. Product photo is a 24% right column covering Supplier–Sewed label; Shade Pantone onward is full width under the photo, with the photo right edge aligned to the GI header. RoHS child codes print as a list; Additional information follows. Comments: two stacked cards per page, text above image. **Complaint Record** prints after Comments in the same two-cards-per-page layout (complaint + date, supplier reply + date, optional photo; `—` when empty). Packing prints Packing method, Hangtag, Droptest, then **Shipping mark information** + Q'ty / 20' (custom text when Others for Packing method / Hangtag). Label rows are named per group (Product / Designer / Wattage / Energy position, size, and color). Version control table at the end. The removed Other information block is not printed |
 
 ### Product Sheet controller
 
-- `product_sheet.py`: `validate_unique_rohs`; `calculate_qty_20` → `qty_20 = round(28 * quantity_outer_carton / outer_carton_volume_m3)` or `0`
-- `product_sheet.js`: carton volume = L × W × H / 1_000_000; same qty/20 formula on refresh, volume, and outer-carton qty; client duplicate RoHS check; comment_no on add; version_control date/version defaults
+- `product_sheet.py`: `validate_unique_rohs`; `calculate_qty_20` → `qty_20 = round(28 * quantity_outer_carton / outer_carton_volume_m3)` or `0`; `enforce_confirmed_supplier_lock` (non-staff cannot save once the stored status is `Confirmed`); module-level `has_permission` (see Product Sheet permissions)
+- `product_sheet.js`: carton volume = L × W × H / 1_000_000; same qty/20 formula on refresh, volume, and outer-carton qty; client duplicate RoHS check; comment_no on add (also for `complaint_record`); version_control date/version defaults; `lock_confirmed_for_supplier` makes the form read-only and disables Save for **Supplier Only** users (who hold no internal role) when status is `Confirmed`
 - Select option lists copied from Article Master for: `visible_cable_length`, `visible_suspension_length` (AM `maximum_visible_cable_length`); `cable_color`, `switch_dimmer_color` (AM `cable_color`); `cable_type`; `switch_type`
+
+### Product Sheet permissions
+
+- DocPerm roles: System Manager / Accounts Manager (full), Co-operator / Purchase Manager (no delete), **Supplier Only** (read, write, print only — no create, delete, share, export, report, email; added 2026-12-07)
+- Supplier scoping is a Partner `User Permission` (`allow = Partner`, `for_value = <Partner name>`); Frappe applies it to `Product Sheet.supplier` (Link → Partner). No `permission_query_conditions` hook is used for Product Sheet
+- **Confirmed lock:** `hooks.py` registers `has_permission = {"Product Sheet": "hksoho.byrydens.doctype.product_sheet.product_sheet.has_permission"}`. For write-like ptypes (`write`, `delete`, `submit`, `cancel`, `amend`) on a sheet whose `status = Confirmed` it returns `False` for anyone who is not Administrator / internal staff (`hksoho.byrydens.permissions.is_internal_user`); all other cases return `None` and defer to roles / shares. `ProductSheet.validate` repeats the check server-side because DocShare write (from assignment auto-share) is evaluated after the controller hook; it throws `PermissionError` when the stored status is already `Confirmed`. The client mirrors this with a read-only form. Form load passes `ptype=None`, which is never denied
+- Gaps: sheets with an empty `supplier` are not scoped; `assignment.share_on_todo_assign` shares a sheet (Read+Write) with any ToDo assignee without checking Partner scope; while status is not `Confirmed`, suppliers can edit every field including `status` (so a supplier can set it to `Confirmed`, after which only staff can edit)
 
 ### Patches / fixtures
 
@@ -349,6 +357,8 @@ When `doctype == Customer Quotation` and `format == Quo-Report`, the override me
   - `hksoho.patches.v1_0.set_product_sheet_status_draft` (empty status → Draft)
   - `hksoho.patches.v1_0.product_sheet_customer_to_name` (replace Partner IDs with partner names after Customer became Data)
   - `hksoho.patches.v1_0.backfill_product_sheet_issue_date` (set `issue_date` from `creation` for existing sheets; new rows default to Today)
+  - `hksoho.patches.v1_0.recalculate_product_sheet_qty_20` (recompute stored `qty_20` with the corrected formula `28 × qty / volume`, without touching `modified`)
+  - `hksoho.patches.v1_0.update_product_attachment_file_types` (rename Packaging Instruction → Packing Detail and Production sheet → Product sheet; map retired Product Attachment types such as Document, Image, Offer, Reference to Other; ran on live 2026-12-16)
 - Note sharing patches (post-model-sync, order matters):
   - `hksoho.patches.v1_0.add_note_share_status_field` (create Custom Field `Note.share_status`, backfill existing notes)
   - `hksoho.patches.v1_0.migrate_note_public_to_share` (convert `public = 1` notes to `DocShare(everyone=1, read=1)` then set `public = 0`)
@@ -429,7 +439,8 @@ PO importer only updates existing POs when `workflow_state` is `Draft` or `Submi
 | Script | Role |
 |--------|------|
 | `Importing_product_image.py` | Product image import |
-| `import_product_attachment.py` | Attachment import |
+| `import_product_attachment.py` | Attachment import; `map_file_type()` renames legacy types and maps anything outside the current File Type list to `Other` |
+| `xpin/import_file2product.py` | Legacy file → Product Attachment; `FILE_TYPE_MAP` / `map_file_type()` exist (`Image` → `Other`) but `upsert_product_attachment` assigns the raw legacy `file-type` value, so an unmapped type (e.g. `Document`) fails Select validation on insert — known gap |
 | `inspection_check.py` | Daily Inspection Event completion sync |
 
 ### XPIN one-offs (`xpin/`)
@@ -556,7 +567,7 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 
 | Field | Value |
 |-------|--------|
-| Spec version | 1.6 |
+| Spec version | 1.7 |
 | Source of truth | Code under `apps/hksoho` + live site DocTypes/Workflows |
 | Last full scan | 2026-09-08 |
 | Docs aligned to audit | 2026-09-11 |
@@ -567,6 +578,8 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 | Inline OTP setup QR (email-independent 2FA) | 2026-11-10 |
 | Security harden + Frappe 15.127.0 + Node 20 ops | 2026-11-17 |
 | Supplier-scoped Product Attachments tab API | 2026-11-25 |
+| Product Sheet supplier permissions + Confirmed lock, Complaint Record, qty/20 fix | 2026-12-09 |
+| Product Attachment File Type revision + import mapping | 2026-12-17 |
 | Maintainer | HKSoHo (`paul@hksoho.net`) |
 
 When DocTypes, hooks, or integrations change, update this SPEC and the README feature tables in the same change set.

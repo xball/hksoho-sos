@@ -11,37 +11,37 @@ from datetime import date
 import pytz
 
 def get_image_datauri(file_url):
+    """Embed a File URL as a data URI for wkhtmltopdf (private files need this)."""
     if not file_url:
         return ""
-    
-    # 取得檔案名稱（從 URL 擷取，如 /private/files/xxx.jpg -> xxx.jpg）
-    file_name = file_url.split('/')[-1]
-    
-    # 取得 File 單據
-    file_doc = frappe.get_value("File", {"file_url": file_url}, ["file_name", "is_private", "content"], as_dict=True)
-    if not file_doc:
-        return ""
-    
-    if file_doc.content:  # 若內容已儲存於資料庫（小檔案）
-        content = file_doc.content
-    else:  # 大檔案，從磁碟讀取
-        if file_doc.is_private:
-            file_path = frappe.get_site_path('private', 'files', file_name)
+
+    try:
+        fname = file_url.split("?")[0].split("/")[-1]
+        file_name = frappe.db.get_value("File", {"file_url": file_url}, "name")
+        if file_name:
+            file_doc = frappe.get_doc("File", file_name)
+            content = file_doc.get_content()
+            fname = file_doc.file_name or fname
         else:
-            file_path = frappe.get_site_path('public', 'files', file_name)
-        
-        with open(file_path, "rb") as f:
-            content = f.read()
-    
-    # 轉為 Base64
-    encoded = base64.b64encode(content).decode('utf-8')
-    
-    # 取得 MIME 類型（如 image/jpeg）
-    mime_type, _ = mimetypes.guess_type(file_name)
-    if not mime_type:
-        mime_type = "image/jpeg"  # 預設 JPG
-    
-    return f"data:{mime_type};base64,{encoded}"
+            if "/private/files/" in file_url:
+                file_path = frappe.get_site_path("private", "files", fname)
+            elif "/files/" in file_url:
+                file_path = frappe.get_site_path("public", "files", fname)
+            else:
+                return ""
+            with open(file_path, "rb") as f:
+                content = f.read()
+
+        if isinstance(content, str):
+            content = content.encode("utf-8")
+
+        encoded = base64.b64encode(content).decode("utf-8")
+        mime_type, _ = mimetypes.guess_type(fname)
+        if not mime_type:
+            mime_type = "image/jpeg"
+        return f"data:{mime_type};base64,{encoded}"
+    except Exception:
+        return ""
 
 
 

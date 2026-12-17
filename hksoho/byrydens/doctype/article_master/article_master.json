@@ -12,6 +12,8 @@
   "category",
   "led",
   "hide",
+  "column_break_yvgz",
+  "purpose",
   "section_break_bogj",
   "product_number",
   "description",
@@ -65,7 +67,6 @@
   "packing_method",
   "section_break_gqwl",
   "remark",
-  "section_break_remark",
   "attachments_tab",
   "product_image",
   "files",
@@ -358,10 +359,6 @@
    "label": "Remarks"
   },
   {
-   "fieldname": "section_break_remark",
-   "fieldtype": "Section Break"
-  },
-  {
    "fieldname": "attachments_tab",
    "fieldtype": "Tab Break",
    "label": "Attachments"
@@ -465,13 +462,24 @@
    "label": "Hide",
    "print_hide": 1,
    "report_hide": 1
+  },
+  {
+   "fieldname": "column_break_yvgz",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "purpose",
+   "fieldtype": "Data",
+   "label": "Purpose",
+   "print_hide": 1,
+   "report_hide": 1
   }
  ],
  "grid_page_length": 50,
  "image_field": "product_image",
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-06-25 03:02:50.595480",
+ "modified": "2026-11-23 06:57:16.213625",
  "modified_by": "Administrator",
  "module": "byrydens",
  "name": "Article Master",

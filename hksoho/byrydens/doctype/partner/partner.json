@@ -53,9 +53,12 @@
   "fsc_status",
   "fsc_number",
   "fsc_expiry_date",
+  "column_break_rzdf",
   "bsci_member",
   "bsci_number",
-  "bsci_expiry_date"
+  "bsci_expiry_date",
+  "section_break_sknj",
+  "additional_info"
  ],
  "fields": [
   {
@@ -315,12 +318,25 @@
    "fieldtype": "Link",
    "label": "Destination Port",
    "options": "Load-Dest Port"
+  },
+  {
+   "fieldname": "column_break_rzdf",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_sknj",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "additional_info",
+   "fieldtype": "Data",
+   "label": "Additional Info."
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-06-18 13:06:59.820212",
+ "modified": "2026-11-26 03:35:27.978380",
  "modified_by": "Administrator",
  "module": "byrydens",
  "name": "Partner",

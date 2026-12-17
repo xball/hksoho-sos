@@ -17,7 +17,7 @@ FILE_URL_PREFIX = "/private/files"  # 若用 public 就改成 /files
 FILE_TYPE_MAP = {
     "Label": "Label",
     "Drawing": "Drawing",
-    "Image": "Image",
+    "Image": "Other",
     # TODO: 其他舊系統 type 對應
 }
 

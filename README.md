@@ -74,7 +74,7 @@ Declared in `hksoho/modules.txt`.
 ### Products & Article Master
 
 - **Product** catalog with dimensions, packaging, tariff codes, supplier, and primary image
-- **Product Attachment** — multi-file attachments linkable to multiple products; Product form **Attachments** tab is filled by `get_product_attachments` (staff: all products; **Supplier Only**: Partner-scoped products only via `check_product_supplier_permission`; upload/link stays staff-only)
+- **Product Attachment** — multi-file attachments linkable to multiple products; Product form **Attachments** tab is filled by `get_product_attachments` (staff: all products; **Supplier Only**: Partner-scoped products only via `check_product_supplier_permission`; upload/link stays staff-only). **File Type** is one of: Assembly Instruction, BOM List, Certificate, DoC (CE / RoHS / REACH), DoC (PPWR), Artwork layout, Drawing, Label, Packing Detail, Product sheet, QC report, Technical document, Other. Retired types (Document, Image, Offer, Reference, …) were migrated to **Other** by patch `update_product_attachment_file_types`; the Excel importer `import_product_attachment.py` maps unknown types to **Other**
 - **Article Master** — detailed lighting specifications (lampholder, bulb, cable, shade, certifications); files live in child table `files` (`Product Attachment Item`)
 - **Product Sheet** — supplier/product information sheet (general → LED → RoHS + additional information → comments → labels → packing → photos/support files → version control); named by **Rydéns Model No**; default print format **Product Information Sheet** (PDF-friendly tables)
 - **Customer Quotation** and **Internal Evaluation** — cost build-up worksheets (freight, customs, royalty, selling price)
@@ -93,6 +93,8 @@ Declared in `hksoho/modules.txt`.
 - On Product Sheet assignment, auto-**Share** with **Can Read** + **Can Write** (`hksoho.byrydens.assignment.share_on_todo_assign`)
 - Manual **Share** still available; unticking Read/Write removes share access
 - Roles with share on Product Sheet: System Manager, Co-operator, Purchase Manager, Accounts Manager
+- **Supplier Only** has **read / write / print** on Product Sheet (no create, delete, share, export). Access is scoped to the supplier's own sheets by a **User Permission** (`allow = Partner`) on the sheet's `supplier` link; a sheet with an empty `supplier` is not covered by that scope
+- **Confirmed lock:** once a sheet's **Status** is `Confirmed`, **Supplier Only** users can only view it (form is read-only, Save disabled; the server also rejects saves and write-like permission checks, even for shared sheets). Staff roles can still edit
 
 ### Product Sheet fields and print
 
@@ -103,8 +105,9 @@ Declared in `hksoho/modules.txt`.
 - **RoHS** is a child table of Article Master links (`Product Sheet RoHS`); duplicate codes are blocked on the form and on validate
 - **Additional Information** sits next to RoHS on the form and prints immediately after the RoHS block
 - **Comment for the Product** is a child table. The PDF prints **two stacked comments per page**, with text above the photo
+- **Complaint Record** is a child table (No., complaint date, complaint, supplier reply + reply date, optional photo). It sits after Comments on the form and prints in the same two-cards-per-page layout
 - **Version** tab holds **Version Control** rows (version, comment, date); the PDF prints that table at the end
-- **Q'ty / 20'** is read-only. Formula: `round(28 × quantity / outer carton ÷ outer carton volume)`. The same formula is shown as the field description. Recalculated when packing volume or outer-carton qty changes, and again on save
+- **Q'ty / 20'** is read-only. Formula: `round(28 × quantity / outer carton ÷ outer carton volume)` (existing sheets were recalculated by patch `recalculate_product_sheet_qty_20`). The same formula is shown as the field description. Recalculated when packing volume or outer-carton qty changes, and again on save
 - **Packing Information** is three fields: **Packing Method**, **Hangtag**, and **Droptest**
   - Packing Method: Light Box, Standard Box, Grand Box, Color Box, Mailbox, Shrink pack, OPP, Others
   - Hangtag: N/A, COTTEX hangtag, RYDENS hangtag, RYDENS handmade hangtag, Designer hangtag, Others

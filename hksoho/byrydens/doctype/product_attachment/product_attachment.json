@@ -38,7 +38,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "File Type",
-   "options": "Assembly Instruction\nBOM List\nBusiness Intelligence\nCertificate\nCorrective Action Report\nDocument\nDrawing\nGuarantee Letter\nImage\nInitial Sample Report\nLabel\nOffer\nPackaging Instruction\nProduction sheet\nQuotation sheet\nReference\nTechnical change note\nTechnical Specification\nOther",
+   "options": "Assembly Instruction\nBOM List\nCertificate\nDoC (CE / RoHS / REACH)\nDoC (PPWR)\nArtwork layout\nDrawing\nLabel\nPacking Detail\nProduct sheet\nQC report\nTechnical document\nOther",
    "reqd": 1
   },
   {

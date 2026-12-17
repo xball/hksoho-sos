@@ -6,6 +6,7 @@ frappe.ui.form.on("Product Sheet", {
 		if (frm.is_new()) return;
 		frm.add_custom_button(__("Download PDF"), () => download_product_sheet_pdf(frm), __("Print"));
 		calc_qty_20(frm);
+		lock_confirmed_for_supplier(frm);
 	},
 	inner_box_length_cm(frm) {
 		calc_volume(frm, "inner_box");
@@ -74,6 +75,13 @@ frappe.ui.form.on("Product Sheet Comment", {
 	},
 });
 
+frappe.ui.form.on("Product Sheet Complaint Record", {
+	complaint_record_add(frm, cdt, cdn) {
+		const rows = frm.doc.complaint_record || [];
+		frappe.model.set_value(cdt, cdn, "comment_no", rows.length);
+	},
+});
+
 frappe.ui.form.on("Product Sheet Version Control", {
 	version_control_add(frm, cdt, cdn) {
 		frappe.model.set_value(cdt, cdn, "date", frappe.datetime.get_today());
@@ -94,10 +102,36 @@ function calc_volume(frm, prefix) {
 function calc_qty_20(frm) {
 	const volume = flt(frm.doc.outer_carton_volume_m3);
 	const qty = flt(frm.doc.quantity_outer_carton);
-	const value = volume && qty ? Math.round(28 / (volume * qty)) : 0;
+	const value = volume && qty ? Math.round((28 * qty) / volume) : 0;
 	if (cint(frm.doc.qty_20) !== value) {
 		frm.set_value("qty_20", value);
 	}
+}
+
+const INTERNAL_ROLES = [
+	"System Manager",
+	"Purchase Master Manager",
+	"Purchase Manager",
+	"Purchase User",
+	"Accounts Manager",
+	"Accounts User",
+	"Co-operator",
+];
+
+function is_supplier_form_user() {
+	const roles = frappe.user_roles || [];
+	if (roles.some((role) => INTERNAL_ROLES.includes(role))) {
+		return false;
+	}
+	return roles.includes("Supplier Only");
+}
+
+function lock_confirmed_for_supplier(frm) {
+	if (frm.doc.status !== "Confirmed" || !is_supplier_form_user()) {
+		return;
+	}
+	frm.set_read_only();
+	frm.disable_save();
 }
 
 function download_product_sheet_pdf(frm) {

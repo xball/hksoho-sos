@@ -15,3 +15,5 @@ hksoho.patches.v1_0.backfill_product_sheet_issue_date
 hksoho.patches.v1_0.add_note_share_status_field
 hksoho.patches.v1_0.migrate_note_public_to_share
 hksoho.patches.v1_0.hide_note_public_field
+hksoho.patches.v1_0.recalculate_product_sheet_qty_20
+hksoho.patches.v1_0.update_product_attachment_file_types
