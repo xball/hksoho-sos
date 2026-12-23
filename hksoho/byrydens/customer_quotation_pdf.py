@@ -41,12 +41,14 @@ PRODUCT_SHEET_PDF_MARGINS = {
 def download_pdf(
 	doctype: str,
 	name: str,
-	format=None,
+	format: str | None = None,
 	doc=None,
-	no_letterhead=0,
-	language=None,
-	letterhead=None,
-	pdf_generator: Literal["wkhtmltopdf", "chrome"] | None = None,
+	no_letterhead: bool | int = 0,
+	language: str | None = None,
+	letterhead: str | None = None,
+	pdf_generator: Literal["wkhtmltopdf", "chrome", "PlutoPrint", "Typst", "WeasyPrint"] | None = None,
+	style: str | None = None,
+	settings: str | None = None,
 ):
 	if doctype == "Product Sheet":
 		doc = doc or frappe.get_doc(doctype, name)
@@ -61,6 +63,8 @@ def download_pdf(
 				letterhead=None,
 				no_letterhead=1,
 				pdf_generator=pdf_generator,
+				style=style,
+				settings=settings,
 				pdf_options=dict(PRODUCT_SHEET_PDF_MARGINS),
 			)
 		frappe.local.response.filename = "{name}.pdf".format(
@@ -79,6 +83,8 @@ def download_pdf(
 		language=language,
 		letterhead=letterhead,
 		pdf_generator=pdf_generator,
+		style=style,
+		settings=settings,
 	)
 
 	if doctype != "Customer Quotation" or format != QUO_REPORT_FORMAT:

@@ -208,14 +208,12 @@ def apply() -> None:
 				_original_get_unseen_notes = note_module._get_unseen_notes
 			note_module._get_unseen_notes = patched_get_unseen_notes
 
-		# The popup actually rendered by the desk comes from frappe.boot.
-		import frappe.boot as boot_module
-
-		if getattr(boot_module, "get_unseen_notes", None) is not patched_boot_get_unseen_notes:
+		# v16: sessions.get() imports get_unseen_notes from note.py (not frappe.boot).
+		if getattr(note_module, "get_unseen_notes", None) is not patched_boot_get_unseen_notes:
 			global _original_boot_get_unseen_notes
 			if _original_boot_get_unseen_notes is None:
-				_original_boot_get_unseen_notes = boot_module.get_unseen_notes
-			boot_module.get_unseen_notes = patched_boot_get_unseen_notes
+				_original_boot_get_unseen_notes = note_module.get_unseen_notes
+			note_module.get_unseen_notes = patched_boot_get_unseen_notes
 	except Exception:
 		frappe.log_error(
 			title="Note permission patch failed",

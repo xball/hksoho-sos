@@ -163,7 +163,7 @@ def execute():
         # 確保 proceed 目錄存在
         if not os.path.exists(PROCEED_DIR):
             try:
-                os.makedirs(PROCEED_DIR)
+                os.makedirs(PROCEED_DIR, exist_ok=True)
                 msg = f"創建目錄: {PROCEED_DIR}"
                 logger.info(msg)
                 print(msg)

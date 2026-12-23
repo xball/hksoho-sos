@@ -1,5 +1,5 @@
 app_name = "hksoho"
-app_title = "HKSoHo"
+app_title = "SOS"
 app_publisher = "HKSoHo"
 app_description = "ERP app by HKSoHo"
 app_email = "paul@hksoho.net"
@@ -33,7 +33,8 @@ scheduler_events = {
     ],
 	"daily": [
 		"hksoho.byrydens.inspection_check.execute",
-		"hksoho.byrydens.note_permissions.reconcile_share_status"
+		"hksoho.byrydens.note_permissions.reconcile_share_status",
+		"hksoho.byrydens.utils.clear_cache_daily"
 	]
 }
 
@@ -103,7 +104,10 @@ doctype_list_js = {
 
 # include js, css files in header of desk.html
 # app_include_css = "/assets/hksoho/css/hksoho.css"
-app_include_js = ["/assets/hksoho/js/product_sheet_print.js"]
+app_include_js = [
+    "/assets/hksoho/js/product_sheet_print.js",
+    "/assets/hksoho/js/form_print_menu.js",
+]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/hksoho/css/hksoho.css"
@@ -215,6 +219,10 @@ has_permission = {
 # DocType Class
 # ---------------
 # Override standard doctype classes
+
+override_doctype_class = {
+	"Web Form": "hksoho.byrydens.overrides_web_form.ByRydensWebForm",
+}
 
 # override_doctype_class = {
 # 	"ToDo": "custom_app.overrides.CustomToDo"

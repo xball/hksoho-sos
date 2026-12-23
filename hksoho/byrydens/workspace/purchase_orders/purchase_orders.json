@@ -56,7 +56,7 @@
    "doc_view": "List",
    "label": "Create inspection report",
    "type": "URL",
-   "url": "https://sos.byrydens.com/item-inspection-wizard/new"
+   "url": "/item-inspection-wizard/new"
   },
   {
    "color": "Grey",

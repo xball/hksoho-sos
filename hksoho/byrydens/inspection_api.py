@@ -4,11 +4,30 @@ from frappe.model.document import Document
 import json
 
 from frappe.utils import cint, format_date, format_time
-from icalendar import Calendar, Event
 from datetime import datetime
 import io
 
 from hksoho.byrydens.permissions import check_doctype_permission, require_internal
+
+
+def _icalendar():
+	"""Import icalendar on demand.
+
+	It is only needed to build the .ics invite. The import used to sit at module level,
+	so a bench without it failed every endpoint in this module - get_inspection_items
+	included - with "No module named 'icalendar'". Keep the failure scoped to the one
+	feature that needs it.
+	"""
+	try:
+		from icalendar import Calendar, Event
+	except ImportError:
+		frappe.throw(
+			_("Calendar invites need the icalendar package on this bench. "
+			  "Ask an admin to run: bench pip install icalendar"),
+			title=_("Missing dependency"),
+		)
+
+	return Calendar, Event
 
 
 @frappe.whitelist()
@@ -212,6 +231,7 @@ def send_inspection_invitation(inspection_event_name):
         frappe.throw(_("Inspector 無 email"))
     
     # === 產生 .ics 附件 ===
+    Calendar, Event = _icalendar()
     cal = Calendar()
     cal.add('prodid', '-//By Rydéns ERP//')
     cal.add('version', '2.0')

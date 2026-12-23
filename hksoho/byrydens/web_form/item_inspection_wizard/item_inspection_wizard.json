@@ -18,7 +18,7 @@
  "idx": 0,
  "is_standard": 1,
  "list_columns": [],
- "list_title": "Item Inspection Wizard",
+ "list_title": "Create inspection report",
  "login_required": 1,
  "max_attachment_size": 0,
  "modified": "2025-09-03 16:34:51.164026",
@@ -31,7 +31,7 @@
  "show_attachments": 0,
  "show_list": 1,
  "show_sidebar": 1,
- "title": "Item Inspection Wizard",
+ "title": "Create inspection report",
  "web_form_fields": [
   {
    "allow_read_on_all_link_options": 0,

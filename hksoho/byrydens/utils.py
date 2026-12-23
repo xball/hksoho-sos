@@ -455,3 +455,16 @@ def get_due_po_details(year, month_name):
         "columns": columns,
         "data": data
     }
+
+def clear_cache_daily():
+	"""v16 port of the old "Clear Cache" Scheduler Event server script.
+
+	v16 Server Scripts run under RestrictedPython: `import` is blocked and the safe
+	namespace has no frappe.clear_cache(), so the job runs as a normal python method.
+	"""
+	frappe.clear_cache()
+	try:
+		from frappe.website.utils import clear_cache as clear_website_cache
+		clear_website_cache()
+	except Exception:
+		frappe.log_error(title="clear_cache_daily: website cache clear failed")
