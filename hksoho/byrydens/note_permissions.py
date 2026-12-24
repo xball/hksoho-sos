@@ -283,20 +283,42 @@ def _readable_note_names(names: list[str], user: str | None = None) -> set[str]:
 		return set()
 
 
-def patched_get_unseen_notes():
+def patched_get_unseen_notes(*args, **kwargs):
 	"""``_get_unseen_notes`` restricted to notes the user can actually read.
 
 	Core selects every ``notify_on_login`` note regardless of access, so a
 	private note would pop up for the whole company. We keep core's query (it
 	also handles ``Note Seen By`` and the expiry window) and filter its cached
 	result by our permission rules.
+
+	Frappe v16.68+ passes ``login_manager`` to ``_get_unseen_notes``; older
+	v16 builds take no argument. Accept both.
 	"""
 	if _original_get_unseen_notes is None:
 		return []
 
-	_original_get_unseen_notes()
+	user = frappe.session.user
+	for a in args:
+		if getattr(a, "user", None):
+			user = a.user
+			break
+	if user == frappe.session.user and getattr(kwargs.get("login_manager"), "user", None):
+		user = kwargs["login_manager"].user
 
-	key = f"{UNSEEN_NOTES_KEY}{frappe.session.user}"
+	import inspect
+	params = inspect.signature(_original_get_unseen_notes).parameters
+	try:
+		if params:
+			_original_get_unseen_notes(*args, **kwargs)
+		else:
+			_original_get_unseen_notes()
+	except TypeError:
+		try:
+			_original_get_unseen_notes()
+		except TypeError:
+			_original_get_unseen_notes(frappe.local.login_manager)
+
+	key = f"{UNSEEN_NOTES_KEY}{user}"
 	rows = frappe.cache.get_value(key) or []
 	if not rows:
 		return rows
