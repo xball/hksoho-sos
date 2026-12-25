@@ -37,6 +37,25 @@
     width: 100% !important;
     min-width: 0 !important;
   }
+
+  /* M5: lists that use the legacy `level list-row` markup render `.result` as
+     `display:table`; its min-content width (level-left + `.level-right
+     {min-width:100px}`) is ~344px, so at 360px wide the row is wider than
+     `.frappe-list` (312px) and `.result{overflow:hidden}` clips the status pills
+     and the "20 OF 676" counter. Make the result block-level full width. */
+  .frappe-list .result {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .frappe-list .result .list-row-container {
+    width: 100% !important;
+  }
+
+  .frappe-list .result .list-row,
+  .frappe-list .result .list-row-head {
+    width: 100% !important;
+  }
 }
 
 /* `.show.show` only to out-rank infintrix_light's nested `.modal-open .modal-backdrop`
