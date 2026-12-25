@@ -1,4 +1,4 @@
-/* v16 desk — mobile fixes (loaded via hksoho hooks.app_include_css).
+/* v16 desk — mobile / overlay fixes (loaded via hksoho hooks.app_include_css).
  *
  * M1: on frappe v16 the collapsed desk sidebar is off-canvas: the children are
  *     faded out (opacity 0, translate(-12px)) and the container is meant to be
@@ -7,6 +7,13 @@
  *     mobile rule and leaves a 224px opaque white wall over every desktop-page.
  * M2: the legacy .desk-footer from frappe_desk_theme.css overlaps the mobile
  *     layout (fixed left:50px / desktop sidebar offsets); hide it on phones.
+ * M3: the desktop icon grid is a fixed 6-column desktop grid
+ *     (`body.desktop-page .icons{grid-template-columns:repeat(6,1fr)}`), so on a
+ *     phone the 3rd icon (Framework) is pushed off-screen. Let it auto-fill.
+ * M4: infintrix_light.css sets `.modal-backdrop{background:rgba(243,242,241,.6)
+ *     !important; backdrop-filter:blur(8px)}` and desk sets `.show{opacity:.8}`
+ *     -> 0.6 alpha near-white x 0.8 = the whole page turns into an opaque white
+ *     veil. Use a normal dark scrim.
  */
 @media (max-width: 767.98px) {
   .body-sidebar-container:not(.expanded) .body-sidebar,
@@ -19,4 +26,24 @@
   .desk-footer {
     display: none !important;
   }
+
+  body.desktop-page .icons-container > .icons {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)) !important;
+    grid-template-rows: none !important;
+    gap: 12px 8px !important;
+  }
+
+  body.desktop-page .icons-container > .icons > .desktop-icon {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+
+/* `.show.show` only to out-rank infintrix_light's nested `.modal-open .modal-backdrop`
+   (both !important, equal specificity would lose on source order — theme CSS loads after us). */
+.modal-backdrop.show.show {
+  background: rgba(17, 17, 17, 0.45) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  opacity: 1 !important;
 }
