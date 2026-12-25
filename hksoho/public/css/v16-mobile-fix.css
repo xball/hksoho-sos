@@ -1,0 +1,22 @@
+/* v16 desk — mobile fixes (loaded via hksoho hooks.app_include_css).
+ *
+ * M1: on frappe v16 the collapsed desk sidebar is off-canvas: the children are
+ *     faded out (opacity 0, translate(-12px)) and the container is meant to be
+ *     transparent + pointer-events:none. byrydens-brand.css forces
+ *     `.body-sidebar { background:#fffcf8 !important }`, which wins over v16's
+ *     mobile rule and leaves a 224px opaque white wall over every desktop-page.
+ * M2: the legacy .desk-footer from frappe_desk_theme.css overlaps the mobile
+ *     layout (fixed left:50px / desktop sidebar offsets); hide it on phones.
+ */
+@media (max-width: 767.98px) {
+  .body-sidebar-container:not(.expanded) .body-sidebar,
+  .body-sidebar-container:not(.expanded) .sidebar-panel {
+    background: transparent !important;
+    border-right-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .desk-footer {
+    display: none !important;
+  }
+}
