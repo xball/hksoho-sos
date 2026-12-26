@@ -44,6 +44,10 @@
   "lumen",
   "cri",
   "fitting_type",
+  "section_break_gqwl",
+  "remark",
+  "packing_info_tab",
+  "number_of_separate_packing",
   "section_break_obkt",
   "inner_box_information_column",
   "lenght_inner_box_cm",
@@ -65,8 +69,48 @@
   "qty20",
   "column_break_axuq",
   "packing_method",
-  "section_break_gqwl",
-  "remark",
+  "section_break_packing_2",
+  "inner_box_information_column_2",
+  "lenght_inner_box_cm_2",
+  "width_inner_box_cm_2",
+  "height_inner_box_cm_2",
+  "volumn_inner_box_m3_2",
+  "column_break_dgek_2",
+  "lenght_middle_box_cm_2",
+  "width_middle_box_cm_2",
+  "height_middle_box_cm_2",
+  "volumn_middle_box_m3_2",
+  "column_break_tsal_2",
+  "lenght_outer_box_cm_2",
+  "width_outer_box_cm_2",
+  "height_outer_box_cm_2",
+  "volumn_outer_box_m3_2",
+  "section_break_iwhh_2",
+  "pcsctn_2",
+  "qty20_2",
+  "column_break_axuq_2",
+  "packing_method_2",
+  "section_break_packing_3",
+  "inner_box_information_column_3",
+  "lenght_inner_box_cm_3",
+  "width_inner_box_cm_3",
+  "height_inner_box_cm_3",
+  "volumn_inner_box_m3_3",
+  "column_break_dgek_3",
+  "lenght_middle_box_cm_3",
+  "width_middle_box_cm_3",
+  "height_middle_box_cm_3",
+  "volumn_middle_box_m3_3",
+  "column_break_tsal_3",
+  "lenght_outer_box_cm_3",
+  "width_outer_box_cm_3",
+  "height_outer_box_cm_3",
+  "volumn_outer_box_m3_3",
+  "section_break_iwhh_3",
+  "pcsctn_3",
+  "qty20_3",
+  "column_break_axuq_3",
+  "packing_method_3",
   "attachments_tab",
   "product_image",
   "files",
@@ -246,7 +290,8 @@
   },
   {
    "fieldname": "section_break_obkt",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "Separate packing 1"
   },
   {
    "default": "N/A",
@@ -307,7 +352,7 @@
    "description": "L x W x H / 1000000",
    "fieldname": "volumn_inner_box_m3",
    "fieldtype": "Float",
-   "label": "Volume (Inner box, m\u00b3) ",
+   "label": "Volume (Inner box, m³) ",
    "precision": "2",
    "read_only": 1
   },
@@ -316,7 +361,7 @@
    "description": "L x W x H / 1000000",
    "fieldname": "volumn_middle_box_m3",
    "fieldtype": "Float",
-   "label": "Volume (Middle box, m\u00b3) ",
+   "label": "Volume (Middle box, m³) ",
    "precision": "2",
    "read_only": 1
   },
@@ -345,7 +390,7 @@
    "description": "L x W x H / 1000000",
    "fieldname": "volumn_outer_box_m3",
    "fieldtype": "Float",
-   "label": "Volume (Outer box, m\u00b3) ",
+   "label": "Volume (Outer box, m³) ",
    "precision": "2",
    "read_only": 1
   },
@@ -473,13 +518,306 @@
    "label": "Purpose",
    "print_hide": 1,
    "report_hide": 1
+  },
+  {
+   "fieldname": "packing_info_tab",
+   "fieldtype": "Tab Break",
+   "label": "Packing Info."
+  },
+  {
+   "default": "1",
+   "fieldname": "number_of_separate_packing",
+   "fieldtype": "Select",
+   "label": "Number of separate packing",
+   "options": "1\n2\n3",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_break_packing_2",
+   "fieldtype": "Section Break",
+   "label": "Separate packing 2",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "inner_box_information_column_2",
+   "fieldtype": "Column Break",
+   "label": "Inner box information",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "lenght_inner_box_cm_2",
+   "fieldtype": "Float",
+   "label": "Length (Inner box, cm)",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "width_inner_box_cm_2",
+   "fieldtype": "Float",
+   "label": "Width (Inner box, cm)",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "height_inner_box_cm_2",
+   "fieldtype": "Float",
+   "label": "Height (Inner box, cm)",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "default": "0",
+   "description": "L x W x H / 1000000",
+   "fieldname": "volumn_inner_box_m3_2",
+   "fieldtype": "Float",
+   "label": "Volume (Inner box, m³) ",
+   "precision": "2",
+   "read_only": 1,
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "column_break_dgek_2",
+   "fieldtype": "Column Break",
+   "label": "Middle box information",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "lenght_middle_box_cm_2",
+   "fieldtype": "Float",
+   "label": "Length (Middle box, cm) ",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "width_middle_box_cm_2",
+   "fieldtype": "Float",
+   "label": "Width (Middle box, cm) ",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "height_middle_box_cm_2",
+   "fieldtype": "Float",
+   "label": "Height (Middle box, cm)",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "default": "0",
+   "description": "L x W x H / 1000000",
+   "fieldname": "volumn_middle_box_m3_2",
+   "fieldtype": "Float",
+   "label": "Volume (Middle box, m³) ",
+   "precision": "2",
+   "read_only": 1,
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "column_break_tsal_2",
+   "fieldtype": "Column Break",
+   "label": "Outer carton information",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "lenght_outer_box_cm_2",
+   "fieldtype": "Float",
+   "label": "Length (Outer box, cm) ",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "width_outer_box_cm_2",
+   "fieldtype": "Float",
+   "label": "Width (Outer box, cm) ",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "height_outer_box_cm_2",
+   "fieldtype": "Float",
+   "label": "Height (Outer box, cm) ",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "default": "0",
+   "description": "L x W x H / 1000000",
+   "fieldname": "volumn_outer_box_m3_2",
+   "fieldtype": "Float",
+   "label": "Volume (Outer box, m³) ",
+   "precision": "2",
+   "read_only": 1,
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "section_break_iwhh_2",
+   "fieldtype": "Section Break",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "pcsctn_2",
+   "fieldtype": "Int",
+   "label": "Pcs/ctn",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "default": "0",
+   "fieldname": "qty20_2",
+   "fieldtype": "Int",
+   "label": "Qty/20'",
+   "read_only": 1,
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "column_break_axuq_2",
+   "fieldtype": "Column Break",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "packing_method_2",
+   "fieldtype": "Select",
+   "label": "Packing method",
+   "options": "RY BLACK BOX\ncolor box\nmail box\nMONO packing\nshiny white box\nshiny white box w/color label\nnormal white box\nnormal white box w/color label\nnormal brown box\nnormal brown box w/color label\npolybag\npolybag w/header\nshrinkage pack\nshrinkage pack w/color label\nOPP\nOPP w/color label\nblister card\nPET box\nothers\nLight Box\nStandard Box\nGrand Box",
+   "sort_options": 1,
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=2"
+  },
+  {
+   "fieldname": "section_break_packing_3",
+   "fieldtype": "Section Break",
+   "label": "Separate packing 3",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "inner_box_information_column_3",
+   "fieldtype": "Column Break",
+   "label": "Inner box information",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "lenght_inner_box_cm_3",
+   "fieldtype": "Float",
+   "label": "Length (Inner box, cm)",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "width_inner_box_cm_3",
+   "fieldtype": "Float",
+   "label": "Width (Inner box, cm)",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "height_inner_box_cm_3",
+   "fieldtype": "Float",
+   "label": "Height (Inner box, cm)",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "default": "0",
+   "description": "L x W x H / 1000000",
+   "fieldname": "volumn_inner_box_m3_3",
+   "fieldtype": "Float",
+   "label": "Volume (Inner box, m³) ",
+   "precision": "2",
+   "read_only": 1,
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "column_break_dgek_3",
+   "fieldtype": "Column Break",
+   "label": "Middle box information",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "lenght_middle_box_cm_3",
+   "fieldtype": "Float",
+   "label": "Length (Middle box, cm) ",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "width_middle_box_cm_3",
+   "fieldtype": "Float",
+   "label": "Width (Middle box, cm) ",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "height_middle_box_cm_3",
+   "fieldtype": "Float",
+   "label": "Height (Middle box, cm)",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "default": "0",
+   "description": "L x W x H / 1000000",
+   "fieldname": "volumn_middle_box_m3_3",
+   "fieldtype": "Float",
+   "label": "Volume (Middle box, m³) ",
+   "precision": "2",
+   "read_only": 1,
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "column_break_tsal_3",
+   "fieldtype": "Column Break",
+   "label": "Outer carton information",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "lenght_outer_box_cm_3",
+   "fieldtype": "Float",
+   "label": "Length (Outer box, cm) ",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "width_outer_box_cm_3",
+   "fieldtype": "Float",
+   "label": "Width (Outer box, cm) ",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "height_outer_box_cm_3",
+   "fieldtype": "Float",
+   "label": "Height (Outer box, cm) ",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "default": "0",
+   "description": "L x W x H / 1000000",
+   "fieldname": "volumn_outer_box_m3_3",
+   "fieldtype": "Float",
+   "label": "Volume (Outer box, m³) ",
+   "precision": "2",
+   "read_only": 1,
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "section_break_iwhh_3",
+   "fieldtype": "Section Break",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "pcsctn_3",
+   "fieldtype": "Int",
+   "label": "Pcs/ctn",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "default": "0",
+   "fieldname": "qty20_3",
+   "fieldtype": "Int",
+   "label": "Qty/20'",
+   "read_only": 1,
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "column_break_axuq_3",
+   "fieldtype": "Column Break",
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
+  },
+  {
+   "fieldname": "packing_method_3",
+   "fieldtype": "Select",
+   "label": "Packing method",
+   "options": "RY BLACK BOX\ncolor box\nmail box\nMONO packing\nshiny white box\nshiny white box w/color label\nnormal white box\nnormal white box w/color label\nnormal brown box\nnormal brown box w/color label\npolybag\npolybag w/header\nshrinkage pack\nshrinkage pack w/color label\nOPP\nOPP w/color label\nblister card\nPET box\nothers\nLight Box\nStandard Box\nGrand Box",
+   "sort_options": 1,
+   "depends_on": "eval:cint(doc.number_of_separate_packing)>=3"
   }
  ],
  "grid_page_length": 50,
  "image_field": "product_image",
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-23 06:57:16.213625",
+ "modified": "2026-12-26 21:20:00.000000",
  "modified_by": "Administrator",
  "module": "byrydens",
  "name": "Article Master",

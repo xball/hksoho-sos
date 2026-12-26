@@ -16,6 +16,7 @@
   "upload_date",
   "column_break_wzxr",
   "product_link",
+  "article_name",
   "supplier"
  ],
  "fields": [
@@ -82,6 +83,15 @@
    "options": "Product Attachment Link"
   },
   {
+   "description": "Filled from linked products. Multiple products are listed together.",
+   "fieldname": "article_name",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Article Name",
+   "read_only": 1
+  },
+  {
    "fieldname": "supplier",
    "fieldtype": "Link",
    "in_list_view": 1,
@@ -94,7 +104,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-06-19 15:56:39.169568",
+ "modified": "2026-12-26 21:30:00.000000",
  "modified_by": "Administrator",
  "module": "byrydens",
  "name": "Product Attachment",
@@ -139,7 +149,7 @@
   }
  ],
  "row_format": "Dynamic",
- "search_fields": "attachment_name, file_type",
+ "search_fields": "attachment_name, file_type, article_name",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],

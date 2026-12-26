@@ -57,6 +57,11 @@ doc_events = {
         "after_insert": "hksoho.byrydens.note_permissions.set_status_on_note_insert",
         "on_update": "hksoho.byrydens.note_permissions.on_note_update",
     },
+    "Product": {
+        "on_update": "hksoho.byrydens.doctype.product_attachment.product_attachment.refresh_article_names_for_product",
+        "after_delete": "hksoho.byrydens.doctype.product_attachment.product_attachment.refresh_article_names_for_product",
+        "after_rename": "hksoho.byrydens.doctype.product_attachment.product_attachment.refresh_article_names_for_product",
+    },
 }
 
 # Note permissions are resolved with frappe.get_attr() on every call, so
