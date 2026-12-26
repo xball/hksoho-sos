@@ -4,15 +4,18 @@ Custom [Frappe](https://frappe.io) ERP application for **By Rydéns** sourcing o
 
 | | |
 |---|---|
-| **Framework** | Frappe **v15** (bench currently on **15.127.0**) |
-| **App** | `hksoho` (tailor-made) |
+| **Framework** | Frappe **v16** (bench currently on **16.68.0**) |
+| **App** | `hksoho` (tailor-made), branch **`v16`** |
 | **Production site** | `sos.byrydens.com` |
+| **Request domains** | `sos.byrydens.com`, `sos2.byrydens.com` |
 | **Publisher** | [HKSoHo](mailto:paul@hksoho.net) |
 | **License** | MIT |
 
-Companion apps on this bench (not part of this repo): `print_designer`, `frappe_desk_theme`, `infintrix_theme`, `drive`.
+Companion apps on this bench (not part of this repo): `print_designer`, `infintrix_theme`, `drive`, `offsite_backups`.
 
-**Desk theme note (`infintrix_theme`, local customizations on this bench):** animated unseen notification bell; navbar **ToDo** icon with open-count badge (`9+` when > 9); login wrong-password message asks users to contact the website administrator (self-service forgot-password disabled on the themed login page). Those changes live in the theme app checkout, not this repository.
+**Desk theme note:** v16 Desk theming is `infintrix_theme` plus site files under `/files/sos-theme/` (By Rydéns brand CSS/JS). `frappe_desk_theme` is **not** installed on v16; leftover copies of its CSS under site files are static leftovers, not a reason to install that app.
+
+**Login / Desk customizations that live outside this repo:** animated unseen notification bell; navbar **ToDo** icon with open-count badge (`9+` when > 9); By Rydéns login dialog (frosted card, black/gold website bar, transparent logo). Those files are in the `infintrix_theme` checkout and site public files. This app still owns the OTP inline-QR patch and loads the brand assets onto Desk + login.
 
 ## Modules
 
@@ -74,8 +77,8 @@ Declared in `hksoho/modules.txt`.
 ### Products & Article Master
 
 - **Product** catalog with dimensions, packaging, tariff codes, supplier, and primary image
-- **Product Attachment** — multi-file attachments linkable to multiple products; Product form **Attachments** tab is filled by `get_product_attachments` (staff: all products; **Supplier Only**: Partner-scoped products only via `check_product_supplier_permission`; upload/link stays staff-only). **File Type** is one of: Assembly Instruction, BOM List, Certificate, DoC (CE / RoHS / REACH), DoC (PPWR), Artwork layout, Drawing, Label, Packing Detail, Product sheet, QC report, Technical document, Other. Retired types (Document, Image, Offer, Reference, …) were migrated to **Other** by patch `update_product_attachment_file_types`; the Excel importer `import_product_attachment.py` maps unknown types to **Other**
-- **Article Master** — detailed lighting specifications (lampholder, bulb, cable, shade, certifications); files live in child table `files` (`Product Attachment Item`)
+- **Product Attachment** — multi-file attachments linkable to multiple products; Product form **Attachments** tab is filled by `get_product_attachments` (staff: all products; **Supplier Only**: Partner-scoped products only via `check_product_supplier_permission`; upload/link stays staff-only). **File Type** is one of: Assembly Instruction, BOM List, Certificate, DoC (CE / RoHS / REACH), DoC (PPWR), Artwork layout, Drawing, Label, Packing Detail, Product sheet, QC report, Technical document, Other. Retired types (Document, Image, Offer, Reference, …) were migrated to **Other** by patch `update_product_attachment_file_types`; the Excel importer `import_product_attachment.py` maps unknown types to **Other**. Report View stores linked **Article Name** values (comma-separated when several products share a file) so the list can show, filter, and sort by that column
+- **Article Master** — detailed lighting specifications (lampholder, bulb, cable, shade, certifications); files live in child table `files` (`Product Attachment Item`). **Packing Info.** tab holds **Number of separate packing** (`1` / `2` / `3`, default `1`) and that many packing sets (inner / middle / outer box, Pcs/ctn, Qty/20', Packing method). Set 1 keeps the original fieldnames so quotations can still fetch `qty20`
 - **Product Sheet** — supplier/product information sheet (general → LED → RoHS + additional information → comments → labels → packing → photos/support files → version control); named by **Rydéns Model No**; default print format **Product Information Sheet** (PDF-friendly tables)
 - **Customer Quotation** and **Internal Evaluation** — cost build-up worksheets (freight, customs, royalty, selling price)
 - **Quo-Report print attachments** — on Customer Quotation, **Print Attachments** tab (`print_files` / `Customer Quotation File`) lets users fetch Article Master files (PDF/image), tick **Print**, then append those pages after the **Quo-Report** PDF (Print Designer format)
@@ -146,6 +149,16 @@ Core Frappe `Note` ignores the Share dialog: it only ever allows `owner = me` or
 - Existing `public = 1` notes were converted to an **Everyone** share and set back to `public = 0`; `share_status` was backfilled for all notes
 - Implementation: `hksoho/byrydens/note_permissions.py`, `hksoho/public/js/note_override.js`, `hksoho/public/js/note_list_override.js`, patches `add_note_share_status_field` / `migrate_note_public_to_share` / `hide_note_public_field`
 
+### Login page
+
+`/login` is served on both request domains. The themed page is a By Rydéns lighting-brand dialog over the interior wallpaper:
+
+- Frosted warm-paper card (not a solid white box), black/gold split bar matching the public website header, transparent By Rydéns mark
+- Wrong-password and other login errors stay **inside** the dialog. The gold **Login** / **Verify** button keeps its short label; long messages are not written onto the button
+- Self-service forgot-password is disabled; users are asked to contact the website administrator
+- Brand CSS/JS live in site files (`/files/sos-theme/css/byrydens-brand.css`, `/files/sos-theme/js/byrydens-brand.js`). Bump the `?v=byrydensN` query when those files change — `/files` is cached hard
+- `two_factor_setup.py` injects those brand assets onto Desk and website/login, last in the stack
+
 ### Login & two-factor (OTP App)
 
 Frappe's first-time "OTP App" login only emails a `/qrcode?k=…` link. That link lives in redis for a short time and its `=` is often mangled to `3D` by quoted-printable mail transport, so `?k=3D<key>` reaches the browser and the page falsely reports *Page has expired!*. Users then cannot finish setup.
@@ -155,6 +168,7 @@ This app makes setup independent of email delivery:
 - **Inline provisioning QR** — `hksoho/byrydens/two_factor_setup.py` patches `frappe.twofactor.get_verification_obj` at runtime and returns the provisioning QR (`qrcode` + `setup: True` + `inline_qr`) in the login response. Email stays a fallback but is no longer required. Applied from `before_request` and `before_job`; idempotent, never raises, logs failures
 - **Inline renderer** — `hksoho/public/js/login_otp_qr_v1.js` (registered via `web_include_js`) wraps the theme's `continue_otp_app(setup, qrcode)` and shows the QR above the verification input. The filename is versioned because `web_include_js` adds no cache-busting query
 - **Tolerant `/qrcode` page** — `hksoho/www/qrcode.py` + `qrcode.html` accept the quoted-printable-damaged forms of the key (`?k=3D<key>`, `?k==<key>`) before giving up, and show an actionable "link has expired" page instead of a bare error
+- **OTP / login errors** stay in `#login-status-message` inside the card, including the long “contact Administrator” setup text
 
 No core file is modified; everything is a runtime patch or an app-level override.
 
@@ -272,19 +286,20 @@ Folder name `transport-order-detial` is a historical typo.
 
 ## Desk UI assets
 
-- CSS: `/assets/hksoho/css/custom2.css` (included via `app_include_css` in `hooks.py`)
+- CSS: `/assets/hksoho/css/custom2.css` and `/assets/hksoho/css/v16-mobile-fix.css` (included via `app_include_css` in `hooks.py`; bump the query when editing)
 - JS: `hksoho/public/js/hksoho.js`
 - Login OTP QR: `hksoho/public/js/login_otp_qr_v1.js` (included on website pages via `web_include_js`; bump the `_vN` suffix when editing, since these includes carry no cache-busting query)
+- Brand overlay (site files, not this repo): `/files/sos-theme/css/byrydens-brand.css` and `/files/sos-theme/js/byrydens-brand.js`
 - Print format assets: `hksoho/public/images/pis/by_rydens_logo.jpg` and `cottex_logo.png` (Product Information Sheet header)
 - Note form / list overrides: `hksoho/public/js/note_override.js` (form status pill, public share awareness, refresh hooks) and `hksoho/public/js/note_list_override.js` (`Private` / `Shared` / `Public` indicator with a `share_status` filter route), registered via `doctype_js` / `doctype_list_js`
 
 ## Installation
 
-Requires a Frappe v15 bench:
+Requires a Frappe **v16** bench:
 
 ```bash
 cd $PATH_TO_YOUR_BENCH
-bench get-app $URL_OF_THIS_REPO --branch main
+bench get-app $URL_OF_THIS_REPO --branch v16
 bench --site your-site install-app hksoho
 bench build --app hksoho
 bench restart
@@ -344,6 +359,8 @@ Medium (documented; code fix only if approved):
 - Some Product Sheet **Shipping Mark Information** rows hold pre-Select values (`NO`, `No, with COTTEX Shipping Mark`) that are outside the current option list; they print verbatim until re-saved
 - The **Product Information Sheet** repeating header depends on wkhtmltopdf's `--header-html`. A browser `Ctrl+P` of the Desk print view cannot repeat headers, so it shows the header on page 1 only. Generated/downloaded PDFs repeat it on every page
 - Note permissions depend on the `before_request` / `before_job` runtime patch in `hksoho/byrydens/note_permissions.py`. If those hooks are removed, Frappe core's owner-or-public rule applies again (Share dialog silently stops working). The OTP inline-QR patch in `two_factor_setup.py` is wired to the same two hooks
+- `sos.byrydens.com` and `sos2.byrydens.com` are request domains. Do not rename, drop, or retarget either hostname in DNS, nginx, certificates, or site `domains`
+- Login brand CSS/JS are site files. Editing them without bumping `?v=byrydensN` in `two_factor_setup.py` leaves browsers on the previous copy
 
 ## Contributing
 

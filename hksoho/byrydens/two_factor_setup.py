@@ -175,7 +175,7 @@ V15_THEME_CSS = [
 	"/files/sos-theme/css/top_menu.css",
 	"/files/sos-theme/css/frappe_desk_theme.css",
 	# By Rydéns brand (https://www.byrydens.com/se) — always last + cache-bust
-	"/files/sos-theme/css/byrydens-brand.css?v=byrydens19",
+	"/files/sos-theme/css/byrydens-brand.css?v=byrydens26",
 ]
 
 
@@ -207,7 +207,7 @@ def _ensure_v15_theme_assets() -> None:
 	try:
 		import hksoho.hooks as hooks
 
-		brand = "/files/sos-theme/css/byrydens-brand.css?v=byrydens19"
+		brand = "/files/sos-theme/css/byrydens-brand.css?v=byrydens26"
 		changed = False
 
 		def _with_brand_last(paths: list) -> list:
@@ -241,7 +241,7 @@ def _ensure_v15_theme_assets() -> None:
 			changed = True
 		hooks.website_include_css = new_web
 
-		brand_js = "/files/sos-theme/js/byrydens-brand.js?v=byrydens19"
+		brand_js = "/files/sos-theme/js/byrydens-brand.js?v=byrydens26"
 		js = list(getattr(hooks, "app_include_js", None) or [])
 		js = [p for p in js if "byrydens-brand.js" not in str(p)]
 		js.append(brand_js)

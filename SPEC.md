@@ -1,8 +1,9 @@
 # HKSoHo — Technical Specification
 
 **App:** `hksoho`  
-**Framework:** Frappe v15  
+**Framework:** Frappe v16  
 **Production site:** `sos.byrydens.com`  
+**Request domains:** `sos.byrydens.com`, `sos2.byrydens.com`  
 **Scanned from:** `apps/hksoho` on the production bench + live MariaDB  
 **Audience:** developers and operators maintaining By Rydéns SOS
 
@@ -28,13 +29,13 @@ HKSoHo is a tailor-made Frappe app that replaces / complements legacy XPIN sourc
 | Item | Value |
 |------|--------|
 | Bench path | `/home/frappe/frappe-bench` |
-| Site | `sos.byrydens.com` |
+| Site | `sos.byrydens.com` (folder name; request domains `sos.byrydens.com` and `sos2.byrydens.com`) |
 | DB | MariaDB (site `db_type`) |
-| Frappe | v15.x (observed **15.127.0**, 2026-11-17) |
-| Python | ≥ 3.10 (`pyproject.toml`); site uses 3.10.12 |
-| Node | **20.20.2** via nvm for asset builds + socketio (`supervisor` command points at nvm node); system `/usr/bin/node` may still be Node 18 |
-| OS | Ubuntu 22.04 LTS (kernel tracked with `linux-image-aws`) |
-| Installed apps | `frappe`, `hksoho`, `print_designer`, `frappe_desk_theme`, `infintrix_theme`, `drive` |
+| Frappe | v16.x (observed **16.68.0**, branch `version-16`, 2026-12-26) |
+| Python | site uses **3.14.11** |
+| App branch | `hksoho` **`v16`** |
+| Installed apps | `frappe`, `hksoho`, `print_designer`, `infintrix_theme`, `drive`, `offsite_backups` |
+| Not installed | `frappe_desk_theme` (not needed on v16; leftover CSS under `/files/sos-theme/` is static only) |
 
 **Production rule:** backup before any DB-affecting change (`bench --site sos.byrydens.com backup`).
 
@@ -82,7 +83,7 @@ flowchart LR
 | `hksoho/byrydens/customer_quotation_pdf.py` | PDF download override (Quo-Report attachment merge + Product Sheet margins); **login required** (`@frappe.whitelist()`, no `allow_guest`) |
 | `hksoho/byrydens/assignment.py` | Auto-share on ToDo assign (Product Sheet → Read+Write) |
 | `hksoho/byrydens/note_permissions.py` | Runtime replacement of core `Note` permission functions (Share dialog becomes authoritative) |
-| `hksoho/byrydens/two_factor_setup.py` | Runtime patch returning the OTP provisioning QR in the login response |
+| `hksoho/byrydens/two_factor_setup.py` | Runtime patch returning the OTP provisioning QR in the login response; also injects v16 Desk/login theme CSS/JS, SOS apps-screen title, and the v15 desktop sidebar alias |
 | `hksoho/www/` | Website pages (`qrcode.py` / `qrcode.html` — tolerant `/qrcode` handler) |
 | `hksoho/patches/v1_0/` | Post-model-sync data migrations |
 | `hksoho/byrydens/report/` | Script/query reports |
@@ -151,10 +152,10 @@ flowchart TD
 | Load-Dest Port | Doc | Port reference |
 | Product | Doc | Product catalog |
 | Product Group | Doc | Product grouping |
-| Product Attachment | Doc | Multi-file attachment set; **File Type** (required Select): Assembly Instruction, BOM List, Certificate, DoC (CE / RoHS / REACH), DoC (PPWR), Artwork layout, Drawing, Label, Packing Detail, Product sheet, QC report, Technical document, Other (legacy types were migrated by `update_product_attachment_file_types`) |
+| Product Attachment | Doc | Multi-file attachment set; **File Type** (required Select): Assembly Instruction, BOM List, Certificate, DoC (CE / RoHS / REACH), DoC (PPWR), Artwork layout, Drawing, Label, Packing Detail, Product sheet, QC report, Technical document, Other (legacy types were migrated by `update_product_attachment_file_types`); read-only **Article Name** is filled from linked products and shown on Report View so the list can filter and sort by it |
 | Product Attachment Item | Child | Files in a set |
 | Product Attachment Link | Child | Link set ↔ products |
-| Article Master | Doc | Lighting / article technical specs; Attachments tab includes `product_image` and `files` (`Product Attachment Item`); **Remarks** is Text |
+| Article Master | Doc | Lighting / article technical specs; **Packing Info.** tab with **Number of separate packing** (`1`–`3`, default `1`) and 1–3 packing sets; Attachments tab includes `product_image` and `files` (`Product Attachment Item`); **Remarks** is Text |
 | Product Sheet | Doc | Supplier product information sheet; autoname = `rydens_model_no`; header includes supplier, customer (Data name), version, **issue_date** (Date, default `Today`, not printed), last_update, status; **Category** (`description`) is a Select of product families; sections: general, LED, RoHS child + additional_information, comments child, **complaint_record** child, packing (Packing Method / Hangtag / Droptest — all with `Others`; custom text for Packing Method and Hangtag only), **Shipping Mark Information** (Select), labels (Product, Wattage, Designer, Energy — each with file, position, size, color, preview; Product and Wattage position/size/color are Selects), photos, support files, Version tab (`version_control`) |
 | Product Sheet Comment | Child | Comment rows on Product Sheet (text, dates, optional photo) |
 | Product Sheet Complaint Record | Child | Complaint rows on Product Sheet: No., complaint date, complaint text, supplier reply + reply date, optional photo (`Attach Image`) |
@@ -295,6 +296,19 @@ Core `Note` is hardcoded to `owner = me or public = 1` in `frappe/desk/doctype/n
 
 **Popup invalidation:** `sync_note_share_status` also calls `clear_unseen_notes_cache` (per user, or globally for an `everyone` share); `on_note_update` clears the current user's cache when `notify_on_login` / `notify_on_every_login` / `content` / `title` changes. `bootinfo.notes` is queried at boot, so grants and revocations apply on the next page load.
 
+### Login page
+
+Themed `/login` is served for both request domains. Visual layout lives in `infintrix_theme` (`www/login.html`, `templates/includes/login/login.js`) plus site files:
+
+| Item | Location | Behaviour |
+|------|----------|-----------|
+| Dialog | `infintrix_theme/www/login.html` | Frosted warm-paper card, black/gold website bar, transparent `/files/byrydens-login-logo.png`, `novalidate` so empty fields use the in-card status line |
+| Errors | `login.js` `login.set_status` | Long errors stay in `#login-status-message`. The gold button keeps `Login` / `Verify`; it is not overwritten with the error sentence (that overflowed the card) |
+| Brand CSS/JS | `/files/sos-theme/css/byrydens-brand.css`, `/files/sos-theme/js/byrydens-brand.js` | Loaded last. Cache-bust query is currently `?v=byrydens26` |
+| Loader | `two_factor_setup._ensure_v15_theme_assets` | Injects leftover v15 theme CSS from site files plus the brand overlay onto Desk and website/login |
+
+Do not change `sos.byrydens.com` or `sos2.byrydens.com`.
+
 ### Two-factor login (OTP App)
 
 Frappe's first-time OTP-App flow depends on an emailed `/qrcode?k=…` link. That key is a short-lived redis entry (`lifespan_qrcode_image`) and travels inside a quoted-printable MIME part, so clients that do not decode it hand over `?k=3D<key>` and the core page reports *Page has expired!*. Users then cannot complete setup.
@@ -309,8 +323,9 @@ Both `two_factor_setup.apply` and `note_permissions.apply` are listed in `before
 
 ### Assets / Jinja
 
-- `app_include_css`: `/assets/hksoho/css/custom2.css`
+- `app_include_css`: `/assets/hksoho/css/custom2.css?v=1.5`, `/assets/hksoho/css/v16-mobile-fix.css?v=4`
 - `web_include_js`: `/assets/hksoho/js/login_otp_qr_v1.js` (login OTP QR renderer; versioned filename because these includes carry no cache-busting query)
+- Runtime theme inject (`two_factor_setup.py`): site-file copies of infintrix / leftover desk-theme CSS, then `/files/sos-theme/css/byrydens-brand.css?v=byrydens26` and matching brand JS
 - Jinja global: `get_image_datauri` → `hksoho.byrydens.utils.get_image_datauri` (reads via the `File` doc's `get_content()`, falls back to the site `private/files` / `public/files` path, returns `""` on any error so a missing image never breaks a PDF)
 - Print assets: `public/images/pis/by_rydens_logo.jpg`, `public/images/pis/cottex_logo.png` (Product Information Sheet header)
 
@@ -359,6 +374,9 @@ When `doctype == Customer Quotation` and `format == Quo-Report`, the override me
   - `hksoho.patches.v1_0.backfill_product_sheet_issue_date` (set `issue_date` from `creation` for existing sheets; new rows default to Today)
   - `hksoho.patches.v1_0.recalculate_product_sheet_qty_20` (recompute stored `qty_20` with the corrected formula `28 × qty / volume`, without touching `modified`)
   - `hksoho.patches.v1_0.update_product_attachment_file_types` (rename Packaging Instruction → Packing Detail and Production sheet → Product sheet; map retired Product Attachment types such as Document, Image, Offer, Reference to Other; ran on live 2026-12-16)
+  - `hksoho.patches.v1_0.set_article_master_separate_packing_default` (set Article Master `number_of_separate_packing` to `1` when empty or outside `1`–`3`)
+  - `hksoho.patches.v1_0.backfill_product_attachment_article_name` (fill Product Attachment `article_name` from linked products and add the column to List View Settings)
+  - `hksoho.patches.v1_0.add_product_attachment_article_name_report_column` (add Article Name to saved Product Attachment Report View columns)
 - Note sharing patches (post-model-sync, order matters):
   - `hksoho.patches.v1_0.add_note_share_status_field` (create Custom Field `Note.share_status`, backfill existing notes)
   - `hksoho.patches.v1_0.migrate_note_public_to_share` (convert `public = 1` notes to `DocShare(everyone=1, read=1)` then set `public = 0`)
@@ -522,7 +540,9 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 12. Item Inspection Wizard repo JSON has `apply_document_permissions: 0` — confirm live Role / User Permission scoping for Partner users; prefer enabling document permissions or scoped APIs.
 13. `get_product_attachments` is **not** staff-only: suppliers may load file URLs for Partner-scoped products. Do not widen it to unrestricted `get_all` without the supplier gate. `link_attachments_to_products` must remain `require_internal`.
 14. Node 20 for builds/socketio: nvm at `~/.nvm`; `config/supervisor.conf` socketio `command=` uses the nvm Node 20 binary. After editing that file: `sudo supervisorctl reread && sudo supervisorctl update`.
-15. Keep Frappe on current **version-15** patch releases for published GHSA/CVE fixes (bench upgraded to **15.127.0** on 2026-11-17). Disk: avoid large `--with-files` backups on the 78G root volume; prune `frappe-bench/temp`, rotated logs (`monitor.json.log` grows when `monitor: 1`), and old `/home/frappe/backups` archives.
+15. Keep Frappe on current **version-16** patch releases. This relocated bench is **16.68.0**. Disk: avoid large `--with-files` backups on the root volume; prune `frappe-bench/temp`, rotated logs, and old backup archives.
+16. Request domains `sos.byrydens.com` and `sos2.byrydens.com` stay unchanged (nginx `server_name`, certificate SAN, site `domains`, DNS).
+17. After editing `/files/sos-theme/` brand CSS or JS, bump `?v=byrydensN` in `two_factor_setup.py` (currently `byrydens26`) and hard-refresh login.
 
 ---
 
@@ -567,7 +587,7 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 
 | Field | Value |
 |-------|--------|
-| Spec version | 1.7 |
+| Spec version | 1.8 |
 | Source of truth | Code under `apps/hksoho` + live site DocTypes/Workflows |
 | Last full scan | 2026-09-08 |
 | Docs aligned to audit | 2026-09-11 |
@@ -580,6 +600,8 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 | Supplier-scoped Product Attachments tab API | 2026-11-25 |
 | Product Sheet supplier permissions + Confirmed lock, Complaint Record, qty/20 fix | 2026-12-09 |
 | Product Attachment File Type revision + import mapping | 2026-12-17 |
+| Relocated Frappe v16 bench, request domains, By Rydéns login dialog | 2026-12-26 |
+| Product Attachment Report View Article Name column, sort, and filter | 2026-12-26 |
 | Maintainer | HKSoHo (`paul@hksoho.net`) |
 
 When DocTypes, hooks, or integrations change, update this SPEC and the README feature tables in the same change set.
