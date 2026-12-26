@@ -4,6 +4,9 @@ import pytz
 
 @frappe.whitelist()
 def convert_to_user_timezone(dt, user_email):
+    if user_email and user_email != frappe.session.user:
+        from hksoho.byrydens.permissions import require_internal
+        require_internal()
     try:
         # Default to system timezone or Hong Kong if user_email is invalid
         if not user_email or user_email == "Undefined":
