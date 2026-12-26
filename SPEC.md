@@ -304,10 +304,19 @@ Themed `/login` is served for both request domains. Visual layout lives in `infi
 |------|----------|-----------|
 | Dialog | `infintrix_theme/www/login.html` | Frosted warm-paper card, black/gold website bar, transparent `/files/byrydens-login-logo.png`, `novalidate` so empty fields use the in-card status line |
 | Errors | `login.js` `login.set_status` | Long errors stay in `#login-status-message`. The gold button keeps `Login` / `Verify`; it is not overwritten with the error sentence (that overflowed the card) |
-| Brand CSS/JS | `/files/sos-theme/css/byrydens-brand.css`, `/files/sos-theme/js/byrydens-brand.js` | Loaded last. Cache-bust query is currently `?v=byrydens26` |
+| Brand CSS/JS | `/files/sos-theme/css/byrydens-brand.css`, `/files/sos-theme/js/byrydens-brand.js` | Loaded last. Cache-bust query is currently `?v=byrydens30` |
 | Loader | `two_factor_setup._ensure_v15_theme_assets` | Injects leftover v15 theme CSS from site files plus the brand overlay onto Desk and website/login |
 
 Do not change `sos.byrydens.com` or `sos2.byrydens.com`.
+
+After a successful login, system users enter the SOS app:
+
+| User | Home |
+|------|------|
+| Staff / Administrator | `/desk/partners` |
+| **Supplier Only** with no internal staff role | `/desk/supplier-workspaces/supplier` on the login host |
+
+`two_factor_setup._ensure_login_home` rewrites the login response `home_page` after the session user is known. Theme `login.js` uses that home instead of generic `redirect-to` values such as `/desk` or `/app`, and keeps the hop on the request host (`sos.byrydens.com` or `sos2.byrydens.com`). Supplier Only users always open the Supplier workspace. The Desk module for that workspace is **Supplier Workspaces**. Brand JS replaces the module hammer icon with the compact black By Rydéns mark (`/files/rydens-200x94.jpg`). Brand JS also hides Desk **Search** in the sidebar, dock, and mobile nav unless the user has **System Manager**.
 
 ### Two-factor login (OTP App)
 
@@ -323,9 +332,10 @@ Both `two_factor_setup.apply` and `note_permissions.apply` are listed in `before
 
 ### Assets / Jinja
 
-- `app_include_css`: `/assets/hksoho/css/custom2.css?v=1.5`, `/assets/hksoho/css/v16-mobile-fix.css?v=4`
+- `app_include_css`: `/assets/hksoho/css/custom2.css?v=1.8`, `/assets/hksoho/css/v16-mobile-fix.css?v=4`
+- Form overflow: `custom2.css` keeps fixed-width HTML inside the form column. **xpin_po** `.xpin-po-viewer` (`html_viewer`) and Product `inspection_table_viewer` / `po_table_viewer` / `list_of_attachment` use `overflow-x: auto` and `overflow-y: hidden`. Narrow windows get a horizontal scrollbar; page scroll handles vertical movement. The right form sidebar stays in its column.
 - `web_include_js`: `/assets/hksoho/js/login_otp_qr_v1.js` (login OTP QR renderer; versioned filename because these includes carry no cache-busting query)
-- Runtime theme inject (`two_factor_setup.py`): site-file copies of infintrix / leftover desk-theme CSS, then `/files/sos-theme/css/byrydens-brand.css?v=byrydens26` and matching brand JS
+- Runtime theme inject (`two_factor_setup.py`): site-file copies of infintrix / leftover desk-theme CSS, then `/files/sos-theme/css/byrydens-brand.css?v=byrydens30` and matching brand JS
 - Jinja global: `get_image_datauri` → `hksoho.byrydens.utils.get_image_datauri` (reads via the `File` doc's `get_content()`, falls back to the site `private/files` / `public/files` path, returns `""` on any error so a missing image never breaks a PDF)
 - Print assets: `public/images/pis/by_rydens_logo.jpg`, `public/images/pis/cottex_logo.png` (Product Information Sheet header)
 
@@ -542,7 +552,7 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 14. Node 20 for builds/socketio: nvm at `~/.nvm`; `config/supervisor.conf` socketio `command=` uses the nvm Node 20 binary. After editing that file: `sudo supervisorctl reread && sudo supervisorctl update`.
 15. Keep Frappe on current **version-16** patch releases. This relocated bench is **16.68.0**. Disk: avoid large `--with-files` backups on the root volume; prune `frappe-bench/temp`, rotated logs, and old backup archives.
 16. Request domains `sos.byrydens.com` and `sos2.byrydens.com` stay unchanged (nginx `server_name`, certificate SAN, site `domains`, DNS).
-17. After editing `/files/sos-theme/` brand CSS or JS, bump `?v=byrydensN` in `two_factor_setup.py` (currently `byrydens26`) and hard-refresh login.
+17. After editing `/files/sos-theme/` brand CSS or JS, bump `?v=byrydensN` in `two_factor_setup.py` (currently `byrydens30`) and hard-refresh login.
 
 ---
 
@@ -602,6 +612,9 @@ Unconfirmed → Empty TO Head → Confirmed → Shipped → ETA Passed → Arriv
 | Product Attachment File Type revision + import mapping | 2026-12-17 |
 | Relocated Frappe v16 bench, request domains, By Rydéns login dialog | 2026-12-26 |
 | Product Attachment Report View Article Name column, sort, and filter | 2026-12-26 |
+| Post-login SOS home; Supplier Only lands on Supplier workspace | 2026-12-26 |
+| Rename Desk module Custom Workspaces to Supplier Workspaces | 2026-12-26 |
+| xpin_po Viewer and Product HTML tables scroll horizontally on narrow forms | 2026-12-26 |
 | Maintainer | HKSoHo (`paul@hksoho.net`) |
 
 When DocTypes, hooks, or integrations change, update this SPEC and the README feature tables in the same change set.

@@ -85,7 +85,7 @@ Declared in `hksoho/modules.txt`.
 - Sync product images, CBM, weight, and HS code from Product to PO lines
 - Hourly product CSV import from FTP (uses `partner_import_*` site_config keys — naming is historical)
 - Supplier-scoped product visibility APIs (`get_supplier_allowed_articles`, etc.)
-- Embedded PO history on Product form (current system + legacy XPIN)
+- Embedded PO history on Product form (current system + legacy XPIN). Inspection, PO, and attachment HTML tables keep their column widths; when the form is narrower than the table, the table scrolls horizontally so the form sidebar stays clear
 - **Reports:** Supplier Products
 - **Workspace:** Products
 
@@ -158,6 +158,9 @@ Core Frappe `Note` ignores the Share dialog: it only ever allows `owner = me` or
 - Self-service forgot-password is disabled; users are asked to contact the website administrator
 - Brand CSS/JS live in site files (`/files/sos-theme/css/byrydens-brand.css`, `/files/sos-theme/js/byrydens-brand.js`). Bump the `?v=byrydensN` query when those files change — `/files` is cached hard
 - `two_factor_setup.py` injects those brand assets onto Desk and website/login, last in the stack
+- After a successful login, Desk users open the **SOS** app on the same host they used to sign in (`sos.byrydens.com` or `sos2.byrydens.com`). Staff land on `/desk/partners`. **Supplier Only** users (no internal staff role) land on `/desk/supplier-workspaces/supplier`
+- Supplier Workspaces sidebar header uses the compact black By Rydéns mark (`/files/rydens-200x94.jpg`) in place of the default hammer icon
+- Desk **Search** is hidden in the sidebar, dock, and mobile nav for every user except **System Manager**
 
 ### Login & two-factor (OTP App)
 
@@ -185,6 +188,7 @@ No core file is modified; everything is a runtime patch or an app-level override
 - Separate DocTypes preserving historical POs, order items, inspection records, and file attachments
 - Excel and batch import tooling for one-time migration
 - Cross-reference APIs on Product form for legacy PO line history
+- **xpin_po** Viewer tab renders a fixed-width HTML layout. When the window shrinks, the Viewer scrolls horizontally; vertical movement stays on the page scroll
 - **Workspace:** XPIN
 
 ## Workspaces
@@ -286,7 +290,7 @@ Folder name `transport-order-detial` is a historical typo.
 
 ## Desk UI assets
 
-- CSS: `/assets/hksoho/css/custom2.css` and `/assets/hksoho/css/v16-mobile-fix.css` (included via `app_include_css` in `hooks.py`; bump the query when editing)
+- CSS: `/assets/hksoho/css/custom2.css` and `/assets/hksoho/css/v16-mobile-fix.css` (included via `app_include_css` in `hooks.py`; bump the query when editing). `custom2.css` (`?v=1.8`) keeps the **xpin_po** Viewer and Product HTML tables at their layout width and adds a horizontal scrollbar when the form column is too narrow, so the right form sidebar does not cover the content
 - JS: `hksoho/public/js/hksoho.js`
 - Login OTP QR: `hksoho/public/js/login_otp_qr_v1.js` (included on website pages via `web_include_js`; bump the `_vN` suffix when editing, since these includes carry no cache-busting query)
 - Brand overlay (site files, not this repo): `/files/sos-theme/css/byrydens-brand.css` and `/files/sos-theme/js/byrydens-brand.js`

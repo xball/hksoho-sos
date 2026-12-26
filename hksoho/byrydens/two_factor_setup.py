@@ -28,6 +28,15 @@ import frappe
 
 PATCH_FLAG = "_hksoho_inline_qr_patched"
 APPS_SCREEN_FLAG = "_hksoho_apps_screen_patched"
+LOGIN_HOME_FLAG = "_hksoho_login_home_patched"
+
+# Post-login Desk homes. Paths stay host-relative so login on sos.byrydens.com
+# or sos2.byrydens.com remains on that same request domain.
+# Staff open SOS on Partners; Supplier Only users cannot open Partners and
+# must land on the Supplier Workspaces Supplier page.
+SOS_HOME_STAFF = "/desk/partners"
+SOS_HOME_SUPPLIER = "/desk/supplier-workspaces/supplier"
+SUPPLIER_WORKSPACES_MODULE = "Supplier Workspaces"
 
 # v16 Desk only shows an app when hooks declare add_to_apps_screen.
 # hooks.py is owned by the deploy user; until that file is updated on disk,
@@ -41,14 +50,14 @@ BYRYDENS_LOGO = "/files/rydens-200x94.jpg"
 HKSOHO_APPS_SCREEN_STAFF = {
 	"name": "hksoho",
 	"title": "SOS",
-	"route": "/desk/partners",
+	"route": SOS_HOME_STAFF,
 	"logo": BYRYDENS_LOGO,
 	"sequence_id": 10,
 }
 HKSOHO_APPS_SCREEN_SUPPLIER = {
 	"name": "hksoho",
 	"title": "SOS",
-	"route": "/desk/custom-workspaces/supplier",
+	"route": SOS_HOME_SUPPLIER,
 	"logo": BYRYDENS_LOGO,
 	"sequence_id": 10,
 }
@@ -57,13 +66,29 @@ HKSOHO_APPS_SCREEN_SUPPLIER = {
 HKSOHO_APPS_SCREEN = [HKSOHO_APPS_SCREEN_STAFF]
 
 
+def _ensure_supplier_workspaces_module() -> None:
+	"""Keep Frappe's custom-workspace triage on the renamed Supplier Workspaces module."""
+
+	try:
+		import frappe.desk.doctype.workspace.workspace as workspace
+
+		workspace.CUSTOM_MODULE = SUPPLIER_WORKSPACES_MODULE
+	except Exception:
+		frappe.log_error(
+			title="Supplier Workspaces module patch failed",
+			message=frappe.get_traceback(),
+		)
+
+
 def apply() -> None:
 	"""Install patches once per process. Never raises."""
 
+	_ensure_supplier_workspaces_module()
 	_ensure_apps_screen()
 	_ensure_server_scripts()
 	_ensure_v15_theme_assets()
 	_ensure_v15_desktop_compat()
+	_ensure_login_home()
 
 	try:
 		from frappe import twofactor
@@ -96,23 +121,35 @@ def apply() -> None:
 		)
 
 
+def is_supplier_only_user(user: str | None = None) -> bool:
+	"""True for Supplier Only accounts that hold no internal staff role."""
+
+	try:
+		user = user or getattr(getattr(frappe.local, "session", None), "user", None)
+		if not user or user in ("Guest", "Administrator"):
+			return False
+		roles = set(frappe.get_roles(user))
+		from hksoho.byrydens.permissions import INTERNAL_ROLES
+
+		return "Supplier Only" in roles and not (roles & INTERNAL_ROLES)
+	except Exception:
+		return False
+
+
+def get_sos_home_page(user: str | None = None) -> str:
+	"""Desk path opened after login and from the SOS apps-screen tile."""
+
+	if is_supplier_only_user(user):
+		return SOS_HOME_SUPPLIER
+	return SOS_HOME_STAFF
+
+
 def _sos_apps_screen_entry() -> dict:
 	"""Pick the SOS home route for the current session user."""
 
-	entry = dict(HKSOHO_APPS_SCREEN_STAFF)
-	try:
-		user = getattr(getattr(frappe.local, "session", None), "user", None)
-		if not user or user == "Guest":
-			return entry
-		roles = set(frappe.get_roles(user))
-		# Pure supplier accounts (no internal staff roles) open the Supplier workspace.
-		from hksoho.byrydens.permissions import INTERNAL_ROLES
-
-		if "Supplier Only" in roles and not (roles & INTERNAL_ROLES):
-			entry = dict(HKSOHO_APPS_SCREEN_SUPPLIER)
-	except Exception:
-		pass
-	return entry
+	if is_supplier_only_user():
+		return dict(HKSOHO_APPS_SCREEN_SUPPLIER)
+	return dict(HKSOHO_APPS_SCREEN_STAFF)
 
 
 def _ensure_apps_screen() -> None:
@@ -175,7 +212,7 @@ V15_THEME_CSS = [
 	"/files/sos-theme/css/top_menu.css",
 	"/files/sos-theme/css/frappe_desk_theme.css",
 	# By Rydéns brand (https://www.byrydens.com/se) — always last + cache-bust
-	"/files/sos-theme/css/byrydens-brand.css?v=byrydens26",
+	"/files/sos-theme/css/byrydens-brand.css?v=byrydens30",
 ]
 
 
@@ -207,7 +244,7 @@ def _ensure_v15_theme_assets() -> None:
 	try:
 		import hksoho.hooks as hooks
 
-		brand = "/files/sos-theme/css/byrydens-brand.css?v=byrydens26"
+		brand = "/files/sos-theme/css/byrydens-brand.css?v=byrydens30"
 		changed = False
 
 		def _with_brand_last(paths: list) -> list:
@@ -241,7 +278,7 @@ def _ensure_v15_theme_assets() -> None:
 			changed = True
 		hooks.website_include_css = new_web
 
-		brand_js = "/files/sos-theme/js/byrydens-brand.js?v=byrydens26"
+		brand_js = "/files/sos-theme/js/byrydens-brand.js?v=byrydens30"
 		js = list(getattr(hooks, "app_include_js", None) or [])
 		js = [p for p in js if "byrydens-brand.js" not in str(p)]
 		js.append(brand_js)
@@ -264,6 +301,47 @@ def _ensure_v15_theme_assets() -> None:
 	except Exception:
 		frappe.log_error(
 			title="HKSoHo v15 theme CSS patch failed",
+			message=frappe.get_traceback(),
+		)
+
+
+def _ensure_login_home() -> None:
+	"""Send every successful Desk login into SOS, with a supplier-only home.
+
+	Core login prefers Role.home_page (Purchase Manager is still ``/app``),
+	User.default_workspace (``/desk/supplier``), or ``/desk``. Those miss the
+	SOS Partners workspace and 404 for suppliers. Rewrite ``home_page`` on the
+	login response after the session user is known.
+	"""
+
+	try:
+		from frappe.auth import LoginManager
+
+		if getattr(LoginManager, LOGIN_HOME_FLAG, False):
+			return
+
+		original = LoginManager.set_user_info
+
+		def set_user_info(self, resume=False):
+			original(self, resume=resume)
+			if resume:
+				return
+			try:
+				if frappe.local.response.get("message") != "Logged In":
+					return
+				_ensure_apps_screen()
+				frappe.local.response["home_page"] = get_sos_home_page(self.user)
+			except Exception:
+				frappe.log_error(
+					title="SOS login home redirect failed",
+					message=frappe.get_traceback(),
+				)
+
+		LoginManager.set_user_info = set_user_info
+		setattr(LoginManager, LOGIN_HOME_FLAG, True)
+	except Exception:
+		frappe.log_error(
+			title="SOS login home patch failed",
 			message=frappe.get_traceback(),
 		)
 

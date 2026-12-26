@@ -84,3 +84,61 @@
         max-height: 260px;
     }
 }
+
+/* xpin PO Viewer: header/tables keep their fixed widths. When the window
+   shrinks, scroll the viewer horizontally so the form sidebar stays clear. */
+.frappe-control[data-fieldname="html_viewer"] {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.xpin-po-viewer {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+
+.xpin-po-viewer::-webkit-scrollbar {
+    height: 12px;
+}
+
+.xpin-po-viewer::-webkit-scrollbar-thumb {
+    background: #c4bdb0;
+    border-radius: 8px;
+}
+
+.xpin-po-viewer::-webkit-scrollbar-track {
+    background: #f3efe6;
+}
+
+/* Product form: inspection / PO / attachment HTML tables keep their column
+   widths. When the window shrinks, scroll horizontally so the sidebar stays clear. */
+body[data-route^="Form/Product/"] .frappe-control[data-fieldname="inspection_table_viewer"],
+body[data-route^="Form/Product/"] .frappe-control[data-fieldname="po_table_viewer"],
+body[data-route^="Form/Product/"] .frappe-control[data-fieldname="list_of_attachment"] {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+body[data-route^="Form/Product/"] .frappe-control[data-fieldname="inspection_table_viewer"]::-webkit-scrollbar,
+body[data-route^="Form/Product/"] .frappe-control[data-fieldname="po_table_viewer"]::-webkit-scrollbar,
+body[data-route^="Form/Product/"] .frappe-control[data-fieldname="list_of_attachment"]::-webkit-scrollbar {
+    height: 12px;
+}
+
+body[data-route^="Form/Product/"] .frappe-control[data-fieldname="inspection_table_viewer"]::-webkit-scrollbar-thumb,
+body[data-route^="Form/Product/"] .frappe-control[data-fieldname="po_table_viewer"]::-webkit-scrollbar-thumb,
+body[data-route^="Form/Product/"] .frappe-control[data-fieldname="list_of_attachment"]::-webkit-scrollbar-thumb {
+    background: #c4bdb0;
+    border-radius: 8px;
+}
+
+body[data-route^="Form/Product/"] .frappe-control[data-fieldname="inspection_table_viewer"]::-webkit-scrollbar-track,
+body[data-route^="Form/Product/"] .frappe-control[data-fieldname="po_table_viewer"]::-webkit-scrollbar-track,
+body[data-route^="Form/Product/"] .frappe-control[data-fieldname="list_of_attachment"]::-webkit-scrollbar-track {
+    background: #f3efe6;
+}
